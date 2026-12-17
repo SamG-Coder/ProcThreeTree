@@ -44,6 +44,8 @@ function draw(p, s, batch, rng) {
   const filament = chicory ? new Color('#e1dfff') : core
   const pollen = foam ? new Color('#cb881a') : core
   const calyx = silene ? leaf.clone().lerp(new Color('#88394d'), .48) : leaf
+  const seedCoat = new Color('#906c41')
+  const budColour = calyx.clone().lerp(tips, mallow ? .73 : .46)
   const density = p.density * (p.variant === 'sparse' ? .5 : p.variant === 'peak' ? 1.5 : 1)
   const count = density ? Math.max(1, Math.round(s.stems * density)) : 0
   // Keep stems at least a pixel wide on small projected cards.
@@ -52,27 +54,46 @@ function draw(p, s, batch, rng) {
   let bloomFocus, score = -Infinity
 
   function bloom(base, dir, bud = false) {
+    // Use the same random draws in every stage so stems stay put as buds open.
     const r = s.size * (.88 + .22 * rng())
     const axis = off(up, dir, (foam ? .43 : .7) + rng()).normalize()
+    const phase = rng() * 2 * Math.PI
     const around = frame(axis)
+    const closed = !dry && (bud || p.variant === 'buds')
     const neck = silene ? .76 : chicory ? .52 : .25
     const centre = off(base, axis, r * neck)
     bead(base.clone().lerp(centre, .5), axis, r * (silene ? .24 : .2), r * neck * .58,
       calyx, 8, 4, 'ribbed')
-    if (dry || bud || p.variant === 'buds') {
-      bead(centre, axis, r * .21, r * (dry ? .23 : .4), dry ? new Color('#896036') : calyx.clone().lerp(tips, .35))
+    // Narrow overlapping bracts enclose chicory heads. The other flowers have five sepals.
+    const sepals = chicory ? 8 : 5
+    const reach = silene || chicory || closed ? .24 : .47
+    for (let k = 0; k < sepals; k++) {
+      const ray = around(phase + (k + .5) * 2 * Math.PI / sepals)
+      blade(base, axis, ray, r * reach, r * (chicory ? .09 : .135),
+        r * (neck + (closed ? .31 : .05)), -.065 * r, calyx,
+        { rows: 5, cols: 2, fold: .32, flare: -.38 })
+    }
+    if (dry && (mallow || foam)) {
+      const seeds = mallow ? 12 : 5
+      for (let k = 0; k < seeds; k++)
+        bead(off(centre, around(k * 2 * Math.PI / seeds), .14 * r), axis,
+          (mallow ? .05 : .092) * r, .09 * r, seedCoat, 5, 3)
+      return
+    }
+    if (dry || closed) {
+      bead(off(centre, axis, r * (dry ? .03 : .18)), axis, r * (dry ? .225 : .18),
+        r * (dry ? .21 : .38), dry ? seedCoat : budColour, 8, 5, 'ribbed')
       return
     }
     if (centre.y + centre.z * .7 > score) {
       score = centre.y + centre.z * .7
       bloomFocus = [...centre.clone().multiplyScalar(p.height), 1.26 * r * p.height, ...axis]
     }
-    const colour = tips.clone().multiplyScalar(1 + (rng() - .5) * p.variation * .58)
-    const phase = rng() * Math.PI
+    const colour = tips.clone().multiplyScalar(1 + Math.cos(phase) * p.variation * .29)
     for (let j = 0; j < s.count; j++) {
       const a = phase + (j + .032 * Math.sin(phase + 16 * j)) * 2 * Math.PI / s.count
       const ray = around(a)
-      const length = r * (.93 + .12 * rng())
+      const length = r * (.99 + .06 * Math.cos(phase + j * turn))
       const petal = { panel: 1, phase: a, ripple: .05 }
       if (silene) {
         // A short common claw splits into four unequal strips or two rounded lobes.
@@ -81,7 +102,7 @@ function draw(p, s, batch, rng) {
         for (const lobe of ragged ? [-3, -1, 1, 3] : [-1, 1]) {
           const outer = Math.abs(lobe) === 3
           blade(fork, axis, around(a + lobe * (ragged ? .18 : .248)), length * (outer ? .49 : .81),
-            r * (ragged ? .049 : .181), r * (.26 - rng() * .29), r * .012, colour,
+            r * (ragged ? .049 : .181), r * (.115 + .145 * Math.sin(a + lobe)), r * .012, colour,
             { ...petal, flare: .57, shape: ragged ? .63 : .44, torsion: .26 * Math.sin(j + lobe) })
         }
       } else if (chicory) {
@@ -106,7 +127,7 @@ function draw(p, s, batch, rng) {
     for (let j = 0; j < (chicory ? s.count : 10); j++) {
       const ray = around(j * turn)
       const tip = off(centre, ray, r * (foam ? .32 : chicory ? .23 : .15))
-        .addScaledVector(axis, r * (column + .19 * rng()))
+        .addScaledVector(axis, r * (column + .1 + .09 * Math.sin(phase + j * turn)))
       tube(centre, tip, .019 * r, .013 * r, filament, 4)
       bead(tip, axis, .033 * r, .046 * r, pollen, 4, 3)
     }
