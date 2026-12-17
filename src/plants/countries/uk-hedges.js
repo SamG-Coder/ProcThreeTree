@@ -9,26 +9,26 @@ export const plants = [
     'garden orchard hedge moist', 'deciduous crop honeyberry cream white flowering spring',
     'Look for pale tubular flowers hanging below oval grey-green leaves on a rounded, many-stemmed bush.',
     bush([1.84,.45,15,.214,'#66894e','#fff5c1','bloom','pendant',.69],simple(.281,'oblong',6),
-      {forks:6,start:.085,twist:.41,bark:'#84604b',barkType:'scroll',tubeLength:.81,funnel:.29,flowerFrequency:.86})),
+      {forks:6,start:.085,twist:.41,bark:'#84604b',barkType:'scroll',tubeLength:.64,funnel:.29,flowerFrequency:.86})),
   plant(1558, 'Spindle', 'Euonymus europaeus', 'Woodland floor',
     'hedgerow woodland scrub chalk', 'deciduous upright yellow green flowering',
     'Trace the slender upright branches and look for small four-petalled yellow-green flowers among finely toothed leaves.',
-    bush([3.58,.392,10,.195,'#517b32','#dfeb88','bloom','cluster',.78],{...simple(.236,'pointed',8,18),bracts:4},
+    bush([3.58,.392,10,.165,'#517b32','#dfeb88','bloom','cluster',.78],{...simple(.236,'pointed',8,18),bracts:4},
       {architecture:'vase',forks:6,start:.17,twist:.39,bark:'#6d7054',barkType:'smooth',flowerScale:.31,flowerFrequency:1.8})),
   plant(1559, 'Alder Buckthorn', 'Frangula alnus', 'Woodland floor',
     'damp woodland bog heath hedgerow', 'deciduous green white flowering glossy',
     'Check the arching side veins on broad oval leaves with smooth margins and the small clusters of greenish-white flowers.',
-    bush([3.94,.43,12,.176,'#42792d','#e3efce','bloom','cluster',.73],{...simple(.315,'obovate',8),arcuate:true},
+    bush([3.94,.43,12,.14,'#42792d','#e3efce','bloom','cluster',.73],{...simple(.315,'obovate',8),arcuate:true},
       {forks:7,start:.14,twist:.58,bark:'#665044',barkType:'lenticel',flowerScale:.24,flowerFrequency:1.58})),
   plant(1560, 'Sea Buckthorn', 'Hippophae rhamnoides', 'Heath and meadow',
     'coastal dunes scrub hedge', 'deciduous silver narrow orange berries petalless',
     'Look for narrow silvery leaves and dense orange fruit close to the shoots of a female shrub. The spring flowers lack petals.',
-    bush([2.91,.48,17,.199,'#8b9f7c','#ff9014','bloom','berries',.68],simple(.11,'lance',5,0,.048),
-      {forks:7,start:.075,twist:.62,bark:'#79736b',barkType:'scaly',nodes:4,berries:5,fruitScale:.55})),
+    bush([2.91,.48,15,.18,'#8b9f7c','#ff9014','bloom','berries',.68],simple(.11,'lance',5,0,.048),
+      {forks:6,start:.075,twist:.62,bark:'#79736b',barkType:'scaly',nodes:4,berries:4,fruitScale:.55})),
   { ...plant(1562, 'Agrimony', 'Agrimonia eupatoria', 'Heath and meadow',
     'meadow hedgerow verge grassland', 'perennial herb yellow flowering pinnate summer',
     'Follow the alternating large and small pairs of toothed leaflets up to slender spikes of five-petalled yellow flowers.',
-    flower(.82,.35,'#638c34','#ffdc14','raceme',5,.012,'#df9414',5,.157,.024,.99)), draw: agrimony },
+    flower(.82,.35,'#638c34','#ffdc14','raceme',5,.01,'#df9414',5,.157,.024,.99)), draw: agrimony },
 ]
 
 function agrimony(p, s, batch, rng) {
@@ -43,8 +43,10 @@ function agrimony(p, s, batch, rng) {
   const burr = new Color(dry ? '#946633' : '#8d8543')
   const density = p.density * (p.variant === 'sparse' ? .5 : 1)
   const count = density ? Math.max(1, Math.round(s.stems * density)) : 0
-  // Keep the stem and leaf stalks connected on the small projected cards.
-  const texel = p.detail === 'closeup' ? 0 : 1 / p.resolution
+  // Closeups also project cards for reduced meshes. Only the 3D batch builds geometry.
+  const texel = 'geometry' in batch ? 0 : 1 / p.resolution
+  const stalkRadius = Math.max(.0016, 1.5 * texel)
+  const tipRadius = Math.max(.001, 1.25 * texel)
   const phase = rng() * Math.PI * 2
   let bloomFocus, score = -Infinity
   for (let i = 0; i < count; i++) {
@@ -70,7 +72,7 @@ function agrimony(p, s, batch, rng) {
       const length = s.bladeLength * (1 - .059 * j) * (.89 + .19 * rng())
       const tip = base.clone().addScaledVector(ray(bearing), length)
       tip.y += length * (.2 + .51 * rng())
-      tube(base, tip, Math.max(.0018, 1.3 * texel), Math.max(.0008, texel), leaf, 4)
+      tube(base, tip, stalkRadius, tipRadius, leaf, 4)
       for (let k = -5; k <= 5; k++) {
         const joint = base.clone().lerp(tip, 1 - .15 * Math.abs(k))
         const dir = ray(bearing + Math.sign(k) * (1.1 + .04 * Math.abs(k)))
@@ -93,15 +95,18 @@ function agrimony(p, s, batch, rng) {
       const axis = dir.addScaledVector(up, spent ? -.54 : bud ? 1.4 : .46).normalize()
       const size = s.size * (1 - .39 * t * t)
       const head = base.clone().addScaledVector(axis, size)
-      tube(base, head, .0016, .001, leaf, 4)
+      // Limit the projected stalk so it cannot hide the small yellow flowers.
+      tube(base, head, Math.min(stalkRadius, .6 * s.size), Math.min(tipRadius, .5 * s.size), leaf, 4)
       const radial = frame(axis)
-      if (spent || bud) {
-        bead(head, axis, size * .42, size * .62, spent ? burr : leaf, 10, 3, 'ribbed')
-        if (spent) {
-          for (let k = 0; k < 8; k++)
-            blade(head, axis, radial(k * Math.PI / 4), .56 * size, .057 * size, .73 * size, 0, burr,
-              { rows: 2, cols: 2 })
-        }
+      if (spent) {
+        bead(head, axis, size * .42, size * .62, burr, 16, 3, 'ribbed')
+        for (let k = 0; k < 8; k++)
+          blade(head, axis, radial(k * Math.PI / 4), .56 * size, .057 * size, .73 * size, 0, burr,
+            { rows: 2, cols: 2 })
+        continue
+      }
+      if (bud) {
+        bead(head, axis, size * .42, size * .62, leaf, 8, 3)
         continue
       }
       for (let k = 0; k < s.count; k++) {
