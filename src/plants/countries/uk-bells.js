@@ -38,7 +38,9 @@ function draw(p, s, batch, rng) {
   const { blade, tube, bead } = brush
   const crocus = s.form === 'goblet', fritillary = s.form === 'fritillary'
   const harebell = s.form === 'harebell', comfrey = s.form === 'comfrey'
+  const forget = s.form === 'forget'
   const dry = p.variant === 'dry', buds = p.variant === 'buds'
+  const stature = dry && crocus ? .14 : dry && fritillary ? .9 : s.stature
   const fade = dry ? .91 : p.variant === 'faded' ? .53 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#b99b59'), fade)
   const tips = new Color(p.tips).lerp(new Color('#eac9a9'), fade)
@@ -54,6 +56,17 @@ function draw(p, s, batch, rng) {
   const stalk = crocus && !dry ? leaf.clone().lerp(new Color('#fff7ea'), .75) : leaf
   let bloomFocus, best = -Infinity
 
+  // The narrow calyx persists after the corolla falls. Bocking 14 is sterile.
+  function calyx(base, axis, r) {
+    const around = frame(axis)
+    bead(base, axis, .15 * r, .132 * r, leaf, 6, 3)
+    for (let j = 0; j < s.count; j++) {
+      const side = around(j * 2 * PI / s.count)
+      blade(base, side, axis, (harebell ? .24 : .43) * r, (harebell ? .046 : .13) * r,
+        (harebell ? .44 : .21) * r, .079 * r, leaf, { rows: 4, cols: 2 })
+    }
+  }
+
   function bell(base, axis, r, colour) {
     const around = frame(axis)
     const radius = comfrey ? .26 : .476
@@ -67,33 +80,50 @@ function draw(p, s, batch, rng) {
       const rim = offset(end, axis, -.145 * r).addScaledVector(side, radius * r * .86)
       blade(rim, side, axis, r * (comfrey ? .29 : .425), radius * r * .76, (comfrey ? .074 : .269) * r,
         -.018 * r, colour, { panel: 1, tipColour: comfrey ? core : null, shape: .72, fold: -.39, rows: 6 })
-      blade(base, side, axis, .37 * r, (comfrey ? .13 : .046) * r, (comfrey ? .23 : .45) * r,
-        .078 * r, leaf, { rows: 4, cols: 2 })
     }
   }
 
   function bloom(base, axis, r, closed = false) {
     const colour = tips.clone().multiplyScalar(1 + (rng() - .5) * p.variation)
-    const centre = offset(base, axis, r * .47)
+    const opening = crocus ? .66 + rng() * .46 : 0
+    const centre = offset(base, axis, r * (dry ? .18 : .47))
     const score = centre.y + centre.z * .7
     if (!closed && score > best) {
       best = score
-      const point = s.form === 'forget' ? base : centre
+      const point = forget ? base : centre
       const view = axis.y > 0 ? offset(axis, ray(phase), .64) : new Vector3(.46, .08, 1)
       const radius = r * (comfrey ? 2 : 1.23)
       bloomFocus = [...point.clone().multiplyScalar(p.height), radius * p.height, ...view.normalize()]
     }
-    if (dry || buds || closed) {
-      if (closed) colour.lerp(new Color('#e08ca7'), .69)
-      if (!dry) colour.lerp(leaf, closed ? .15 : .39)
-      if (!dry || !comfrey)
-        bead(offset(base, axis, r * .31), axis, r * .19, r * .38, dry ? leaf : colour, 8, 5, 'ribbed')
-      bead(base, axis, r * .16, r * .16, leaf)
+    if (comfrey || harebell || (forget && (buds || closed || dry))) calyx(base, axis, r)
+    if (dry) {
+      if (crocus || fritillary)
+        bead(offset(base, axis, .28 * r), axis, .158 * r, .3 * r, leaf, 12, 6, 'ribbed')
+      if (harebell) bead(centre, axis, .078 * r, .126 * r, leaf, 7, 4)
+      if (forget) {
+        const around = frame(axis)
+        for (let j = 0; j < 4; j++)
+          bead(offset(centre, around(j * PI / 2), .096 * r), axis, .072 * r, .134 * r, new Color('#49372b'), 5, 3)
+      }
+      return
+    }
+    if (buds || closed) {
+      if (forget || closed) colour.lerp(new Color('#eb90b5'), .71)
+      if (forget || comfrey) {
+        const length = comfrey ? .33 : .207
+        bead(offset(base, axis, length * r), axis, .185 * r, length * r, colour, 8, 5)
+        return
+      }
+      const around = frame(axis)
+      const width = crocus ? .113 : .197
+      for (let j = 0; j < s.count; j++)
+        blade(base, around(j * 2 * PI / s.count), axis, r * (.87 + .039 * (j % 2)),
+          r * width, .018 * r, r * width, leaf.clone().lerp(colour, .37),
+          { panel: 1, tipColour: colour, shape: .79, fold: -.38, rows: 9 })
       return
     }
     if (comfrey || harebell) return bell(base, axis, r, colour)
     const around = frame(axis)
-    const opening = crocus ? .66 + rng() * .46 : 0
     for (let j = 0; j < s.count; j++) {
       const side = around(j * 2 * PI / s.count)
       if (crocus) {
@@ -118,14 +148,14 @@ function draw(p, s, batch, rng) {
       }
     }
     if (crocus) tube(base, centre, .035 * r, .033 * r, core)
-    if (s.form === 'forget') {
+    if (forget) {
       bead(offset(base, axis, r * .12), axis, .28 * r, .098 * r, core)
       bead(offset(base, axis, r * .19), axis, .093 * r, .054 * r, new Color('#775122'))
     }
   }
 
   function leaves(stem, i, angle) {
-    if (s.form === 'forget') return fieldLeaves(brush, stem, { s, leaf, rng, form: s.form }, i)
+    if (forget) return fieldLeaves(brush, stem, { s, leaf, rng, form: s.form }, i)
     for (let j = 0; j < (comfrey ? 10 : 6); j++) {
       const side = ray(angle + j * turn)
       const t = crocus ? .018 : comfrey ? Math.max(.02, (j - 2) * .13) : .08 + j * .14
@@ -149,10 +179,10 @@ function draw(p, s, batch, rng) {
     const angle = phase + i * turn + rng() * .24
     const dir = ray(angle)
     const spread = p.spread * Math.sqrt((i + .24) / count)
-    const height = s.stature * (.78 + .22 * rng()) * (buds ? .81 : 1)
+    const height = stature * (.78 + .22 * rng()) * (buds ? .81 : 1)
     const bend = ray(angle + PI / 2)
     const stem = (t) => {
-      const point = dir.clone().multiplyScalar(spread * (crocus ? .31 + .25 * t : .15 + .41 * t))
+      const point = dir.clone().multiplyScalar(spread * (crocus ? .31 + (dry ? .04 : .25) * t : .15 + .41 * t))
       point.addScaledVector(bend, .12 * p.variation * spread * sin(t * PI))
       if (p.variant === 'windswept') point.x = point.x * (1 - .27 * t) + .19 * p.spread * t * t
       point.y = height * t
@@ -164,6 +194,8 @@ function draw(p, s, batch, rng) {
     leaves(stem, i, angle)
 
     if (crocus) bloom(stem(1), offset(up, dir, .31 * rng()).normalize(), s.size)
+    // Fruiting fritillaries straighten to hold the capsule upright.
+    else if (dry && fritillary) bloom(stem(1), up, s.size * (.89 + .11 * rng()))
     else if (fritillary || harebell) {
       for (let k = 0; k < (harebell ? 2 + i % 2 : 1); k++) {
         const root = stem(1 - k * .134), side = ray(angle + k * turn)
@@ -174,7 +206,8 @@ function draw(p, s, batch, rng) {
           tube(last, next, stemRadius(7), stemRadius(7), leaf, 5)
           last = next
         }
-        bloom(last, offset(side, up, harebell ? -.84 - rng() : -5).normalize(), s.size * (.89 + .11 * rng()))
+        const axis = offset(side, up, harebell ? -.84 - rng() : -5).normalize()
+        bloom(last, axis, s.size * (.89 + .11 * rng()))
       }
     } else {
       // Both borage relatives carry a sequence of flowers along a curling cyme.
@@ -191,10 +224,11 @@ function draw(p, s, batch, rng) {
           last = joint
           const axis = comfrey ? side.clone().cross(up).multiplyScalar(j % 2 ? 1 : -1) : ray(angle + j * turn)
           axis.addScaledVector(up, comfrey ? -1.79 : .59 + rng()).normalize()
-          const base = offset(joint, axis, s.size * (comfrey ? .7 : 1.12))
+          const base = offset(joint, axis, s.size * (comfrey ? .7 : dry ? 1.65 : 1.12))
           tube(joint, base, .0019, .0014, leaf, 4)
           bloom(base, axis, s.size * (1 - .24 * t), j >= flowers - 2)
         }
+        bead(last, up, stemRadius(7), stemRadius(7), leaf, 5, 3)
       }
     }
   }
