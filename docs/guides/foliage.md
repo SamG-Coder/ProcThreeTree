@@ -2,7 +2,9 @@
 
 ## Branch cards
 
-In **Mesh → Foliage → Branch cards**, select **Single** to replace the final twig and its leaves with one folded, cutout surface. **Crossed** adds a second surface at right angles for silhouettes seen from the side. **Leaves per card** changes the procedural texture, not the number of surfaces. Conifers group needle sprays rather than individual needles.
+In **Mesh → Shape → Foliage → Branch cards**, select **Single** to replace the final twig and its leaves with one folded, cutout surface. **Crossed** adds a second surface at right angles for silhouettes seen from the side. **Leaves per card** changes the procedural texture, not the number of surfaces. Conifers group needle sprays rather than individual needles.
+
+The seed selects from three leaf layouts per tree, or two when a tile is reserved for flowers, fruit or cones. Crossed surfaces use different layouts but share a wind pivot. In **2D Leaves**, paint each layout you want to change. Projects painted before 2.19.1 retain their original card layout until you delete the last 2D leaf layer.
 
 For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLeaves: 17 })` uses the tree's own foliage and young bark colours. The cards share the leaf material and export with the mesh. Reduced mesh levels simplify the fold. Leaf transforms identify each surface as a `shoot`, not each painted leaf.
 
