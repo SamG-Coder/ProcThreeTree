@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMeshLOD, createTree, generateMaps, getLeafTransforms, grow, rules } from '../src/index.js'
-import { partKey } from '../editor/parts.js'
+import { partKey, workerRecipe } from '../editor/parts.js'
 import { readProject } from '../editor/projects.js'
 import { paintSurface } from '../editor/paint/projection.js'
 import { sheet, savePaint, size } from '../editor/paint/sheets.js'
@@ -20,15 +20,21 @@ test('old 2D leaf paint stays on every card, while new paint can target one layo
   const open = (paint) => readProject(JSON.parse(JSON.stringify({ ...oak, branchCards: 'crossed', paint })))
   const legacy = open(old)
   const modern = open(paint)
+  const off = readProject({ ...oak, branchCards: 'off', paint: old })
+  off.branchCards = 'crossed'
+  assert.equal(partKey('geometry', off), partKey('geometry', legacy))
+  assert.equal(workerRecipe(off).paint.textures[0].data, undefined)
+  const cleared = rules({ ...legacy, paint: undefined })
+  assert.equal(partKey('geometry', cleared), partKey('geometry', modern))
+  assert.equal(partKey('leaf', cleared), partKey('leaf', modern))
   for (const part of ['geometry', 'leaf']) assert.notEqual(partKey(part, legacy), partKey(part, modern))
   assert.equal(partKey('bark', legacy), partKey('bark', modern))
   assert.equal(open({ ...old, textures: [{ ...old.textures[0], target: 'bark' }] }).legacyBranchCards, undefined)
   for (const project of [legacy, modern]) {
     // Studio workers build the mesh and atlas before the editor applies paint.
-    const { paint, ...source } = project
-    const tree = createTree(source)
+    const tree = createTree(workerRecipe(project))
     const surface = paintSurface(tree)
-    surface.load(paint)
+    surface.load(project.paint)
     const { uv } = tree.children[1].geometry.attributes
     const tiles = new Set(Array.from({ length: uv.count }, (_, i) => tileAt(uv, i)))
     assert.deepEqual(tiles, new Set(project === legacy ? [1] : [1, 2, 3]))
