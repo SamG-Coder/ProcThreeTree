@@ -71,6 +71,13 @@ export function applyLeafLighting(shader, p) {
       )
 }
 
+export function nativePanel(p) {
+  const native = nativeLeaf(p)
+  if (!native) return ''
+  if (native.herb) return 'vMapUv.x > .5 && vMapUv.x < .75 && vMapUv.y > .525 && vMapUv.y < .75'
+  return usesBranchCards(p) && !p.legacyBranchCards ? 'true' : 'vMapUv.y < .5 || vMapUv.x < .5'
+}
+
 export class ThreeJSTreeGen extends T.Group {
   constructor(input = {}, prepared = {}) {
     super()
@@ -166,10 +173,7 @@ export class ThreeJSTreeGen extends T.Group {
       ['leaf', foliage],
     ]) {
       const isLeaf = kind === 'leaf'
-      const native = isLeaf && nativeLeaf(p)
-      let panel = ''
-      if (native?.herb) panel = 'vMapUv.x > .5 && vMapUv.x < .75 && vMapUv.y > .525 && vMapUv.y < .75'
-      else if (native) panel = usesBranchCards(p) ? 'true' : 'vMapUv.y < .5 || vMapUv.x < .5'
+      const panel = isLeaf ? nativePanel(p) : ''
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
@@ -182,7 +186,7 @@ export class ThreeJSTreeGen extends T.Group {
         aoMap: maps.orm,
         side: T.DoubleSide,
         alphaTest: isLeaf ? 0.43 : 0,
-        alphaToCoverage: Boolean(isLeaf && nativeLeaf(p)),
+        alphaToCoverage: Boolean(panel),
         vertexColors: true,
       })
       material.onBeforeCompile = (shader) => {

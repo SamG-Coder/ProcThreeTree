@@ -2,9 +2,56 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMeshLOD, createTree, generateMaps, getLeafTransforms, grow, rules } from '../src/index.js'
 import { partKey } from '../editor/parts.js'
+import { readProject } from '../editor/projects.js'
+import { paintSurface } from '../editor/paint/projection.js'
+import { sheet, savePaint, size } from '../editor/paint/sheets.js'
 
 const oak = { species: 'English Oak', seed: 21, branches: 6, forks: 3, resolution: 128 }
 const tileAt = (uv, i) => Math.floor(2 * uv.getX(i)) + 2 * Math.floor(2 * uv.getY(i))
+
+test('old 2D leaf paint stays on every card, while new paint can target one layout', () => {
+  const layer = sheet('leaf', 'Red shoots')
+  // Tile 1 is bottom right on the top-down painting canvas.
+  for (let y = size / 2; y < size; y++)
+    for (let x = size / 2; x < size; x++) layer.ink.set([255, 0, 0, 255], 4 * (y * size + x))
+  const paint = savePaint([], false, [layer])
+  const old = { ...paint }
+  delete old.cardAtlas
+  const open = (paint) => readProject(JSON.parse(JSON.stringify({ ...oak, branchCards: 'crossed', paint })))
+  const legacy = open(old)
+  const modern = open(paint)
+  for (const part of ['geometry', 'leaf']) assert.notEqual(partKey(part, legacy), partKey(part, modern))
+  assert.equal(partKey('bark', legacy), partKey('bark', modern))
+  assert.equal(open({ ...old, textures: [{ ...old.textures[0], target: 'bark' }] }).legacyBranchCards, undefined)
+  for (const project of [legacy, modern]) {
+    // Studio workers build the mesh and atlas before the editor applies paint.
+    const { paint, ...source } = project
+    const tree = createTree(source)
+    const surface = paintSurface(tree)
+    surface.load(paint)
+    const { uv } = tree.children[1].geometry.attributes
+    const tiles = new Set(Array.from({ length: uv.count }, (_, i) => tileAt(uv, i)))
+    assert.deepEqual(tiles, new Set(project === legacy ? [1] : [1, 2, 3]))
+    const { data, width } = tree.maps.leaf.albedo.image
+    for (const tile of tiles) {
+      const x = (tile % 2) * width / 2 + width / 4
+      const y = (tile >> 1) * width / 2
+      const i = 4 * (y * width + x)
+      assert.ok(data[i + 3] > 109)
+      assert.equal(data[i] === 255 && data[i + 1] === 0, tile === 1)
+    }
+    const saved = savePaint([], false, surface.textures, project.legacyBranchCards)
+    const copy = createTree(open(saved))
+    assert.deepEqual(copy.children[1].geometry.attributes.uv.array, uv.array)
+    const restored = paintSurface(copy)
+    restored.load(saved)
+    assert.deepEqual(copy.maps.leaf.albedo.image.data, data)
+    restored.dispose()
+    surface.dispose()
+    tree.dispose()
+    copy.dispose()
+  }
+})
 
 test('shallow Araucaria crowns replace second-order terminal forks, not the main arms', () => {
   for (const species of ['Monkey Puzzle', 'Norfolk Island Pine']) {

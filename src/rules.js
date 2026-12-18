@@ -32,6 +32,7 @@ import {
   plantKind,
   plantVariants,
   cardLayouts,
+  usesBranchCards,
 } from './plants/catalog.js'
 import { resolveSpecies } from './plants/names.js'
 // Foliage dimensions use the species' reference height in 10 m units.
@@ -2399,6 +2400,16 @@ export function rules(input = {}) {
   }
   if (input.shader != null && input.shader !== false) result.shader = shaderGraph(input.shader)
   if (input.paint != null && !result.asset) result.paint = input.paint
+  // Workers receive the recipe without its paint buffers. Keep the atlas choice
+  // on the recipe so both geometry and texture generation use the same UVs.
+  const paint = result.paint
+  const oldLeafPaint =
+    usesBranchCards(result) &&
+    (paint?.cardAtlas ?? 1) === 1 &&
+    Array.isArray(paint?.textures) &&
+    paint.textures.some((layer) => layer?.target === 'leaf')
+  if (result.branchCards && (input.legacyBranchCards === true || oldLeafPaint))
+    result.legacyBranchCards = true
   return result
 }
 function baseRecipe(input) {

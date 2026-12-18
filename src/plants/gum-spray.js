@@ -93,13 +93,15 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, targe
 }
 
 // Keep the source blade in 0 and reserve 2 for separate blossoms, cones and fruit.
-export function branchCardTiles(organ) {
-  return floweringShape(organ) || fruitShape(organ) || organ === 'cone' ? [1, 3] : [1, 2, 3]
+const hasOrgans = (organ) => floweringShape(organ) || fruitShape(organ) || organ === 'cone'
+export function branchCardTiles(p, organ) {
+  if (p.legacyBranchCards) return [1]
+  return hasOrgans(organ) ? [1, 3] : [1, 2, 3]
 }
 
 export function paintBranchCards(p, profile, buffers, organ) {
-  const tiles = branchCardTiles(organ)
-  const flowering = !tiles.includes(2) && (p.development == null || p.development > 0.16)
+  const tiles = branchCardTiles(p, organ)
+  const flowering = hasOrgans(organ) && (p.development == null || p.development > 0.16)
   for (const tile of tiles) paintBranchCard(p, profile, buffers, flowering, tile)
 }
 

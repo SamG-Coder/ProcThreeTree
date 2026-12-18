@@ -1132,7 +1132,7 @@ function growBase(recipe) {
   const reproductive = p.development === undefined || p.development > 0.16
   const extra = customOrgan(p)
   const organ = organShape(p)
-  const cardTiles = usesBranchCards(p) && branchCardTiles(organ)
+  const cardTiles = usesBranchCards(p) && branchCardTiles(p, organ)
   const cardRand = cards && random(p.seed + 31847)
   const fruit = !extra && (organ === 'apple' || organ === 'citrus')
   const plumes =
@@ -1324,7 +1324,9 @@ function growBase(recipe) {
         w = sprayWidth
       }
     }
-    if (cardTiles) variant = variant >= 2 && !cardTiles.includes(2) ? 2 : 0
+    if (p.legacyBranchCards) {
+      if (cards && variant === 1) variant = 0
+    } else if (cardTiles) variant = variant >= 2 && !cardTiles.includes(2) ? 2 : 0
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
     if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(

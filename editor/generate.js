@@ -1,4 +1,5 @@
 import { leafWind } from '../src/leaf-wind.js'
+import { nativePanel } from '../src/tree.js'
 import { paintSurface } from './paint/projection.js'
 import { partCache } from './part-cache.js'
 import TreeWorker from './worker.js?worker&inline'
@@ -89,7 +90,7 @@ export function generator() {
       const i = changed.indexOf(part)
       prepared[part] = i < 0 ? cache[part].resource : hydrate(part, recipe, incoming[i])
     }
-    if (!tree || tree.recipe.asset !== recipe.asset) {
+    if (!tree || tree.recipe.asset !== recipe.asset || nativePanel(tree.recipe) !== nativePanel(recipe)) {
       tree?.paintSurface?.dispose()
       if (tree)
         for (const mesh of tree.children) {

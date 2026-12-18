@@ -61,7 +61,7 @@ export function generateMaps(input = {}, kind = 'bark') {
   paint(p, field, tint, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
-  if (spec) leafPanels(spec, buffers, tint, usesBranchCards(p))
+  if (spec) leafPanels(spec, buffers, tint, usesBranchCards(p) && !p.legacyBranchCards)
   if (!wood && usesBranchCards(p)) paintBranchCards(p, foliageProfile(p), buffers, organShape(p))
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
