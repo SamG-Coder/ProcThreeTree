@@ -15,19 +15,27 @@ test('shallow Araucaria crowns replace second-order terminal forks, not the main
   }
 })
 
+function checkOrganCards(recipe, matches) {
+  const { data, width } = generateMaps({ branchCards: 'single', resolution: 256, ...recipe }, 'leaf').albedo.image
+  const counts = [0, 0]
+  for (let y = 0; y < width; y++)
+    for (let x = width / 2; x < width; x++) {
+      const i = 4 * (y * width + x)
+      if (data[i + 3] > 128 && matches(data[i], data[i + 1], data[i + 2])) counts[y < width / 2 ? 0 : 1]++
+    }
+  assert.ok(counts.every((n) => n > 10), recipe.species)
+}
+
 test('summer branch cards include ripe fruit after flowering', () => {
-  for (const [species, day] of [['Pagoda Dogwood', 200], ['Serviceberry', 183]]) {
-    const { data, width } = generateMaps({
-      species, resolution: 256, branchCards: 'single', phenology: { day },
-    }, 'leaf').albedo.image
-    const fruit = [0, 0]
-    for (let y = 0; y < width; y++)
-      for (let x = width / 2; x < width; x++) {
-        const i = 4 * (y * width + x)
-        if (data[i + 3] > 128 && data[i + 2] > data[i + 1] * 1.4) fruit[y < width / 2 ? 0 : 1]++
-      }
-    assert.ok(fruit.every((n) => n > 10), species)
-  }
+  for (const [species, day] of [['Pagoda Dogwood', 200], ['Serviceberry', 183]])
+    checkOrganCards({ species, phenology: { day } }, (r, g, b) => b > g * 1.4)
+})
+
+test('close-up Sassafras keeps custom flowers on both branch layouts', () => {
+  checkOrganCards({
+    species: 'Sassafras', detail: 'closeup', branchCards: 'crossed', seed: 334,
+    organ: 'flower', organDensity: 0.8, organColour: '#ff0011',
+  }, (r, g) => r > g * 2)
 })
 
 test('branch cards replace wood and foliage, retaining the cutout on recipe reload', () => {
