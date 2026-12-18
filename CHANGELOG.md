@@ -1,3 +1,15 @@
+# TreeGen Studio 2.19.1
+
+[Try English Oak](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&v=2.19.1) · [Download the offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen.zip)
+
+## Less repetition in branch cards
+
+- In **Mesh → Shape → Foliage**, choose **Single** or **Crossed**. Shoots now use three seeded leaf layouts, or two when the foliage texture needs space for flowers, fruit or cones.
+- Crossed surfaces use different leaf placements and move together in the wind. The variation adds no triangles and uses the existing texture size.
+- Older projects with **2D Leaves** paint keep their original layout and coverage. Delete the last 2D leaf layer to switch to varied layouts.
+
+[Before and after comparisons](https://github.com/SamG-Coder/ProcThreeTree/pull/64) · [Changes since 2.19.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.19.0...v2.19.1)
+
 # TreeGen Studio 2.19.0
 
 [Browse Czechia](https://samg-coder.github.io/ProcThreeTree/?collection=czechia&species=Bohemian+Whitebeam&v=2.19.0) · [Download the offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.0/TreeGen.zip)
