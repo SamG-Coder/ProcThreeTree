@@ -4,6 +4,7 @@ import { createMeshLOD, createTree, generateMaps, getLeafTransforms, grow, rules
 import { partKey } from '../editor/parts.js'
 
 const oak = { species: 'English Oak', seed: 21, branches: 6, forks: 3, resolution: 128 }
+const tileAt = (uv, i) => Math.floor(2 * uv.getX(i)) + 2 * Math.floor(2 * uv.getY(i))
 
 test('shallow Araucaria crowns replace second-order terminal forks, not the main arms', () => {
   for (const species of ['Monkey Puzzle', 'Norfolk Island Pine']) {
@@ -19,13 +20,13 @@ test('summer branch cards include ripe fruit after flowering', () => {
     const { data, width } = generateMaps({
       species, resolution: 256, branchCards: 'single', phenology: { day },
     }, 'leaf').albedo.image
-    let fruit = 0
-    for (let y = 0; y < width / 2; y++)
+    const fruit = [0, 0]
+    for (let y = 0; y < width; y++)
       for (let x = width / 2; x < width; x++) {
         const i = 4 * (y * width + x)
-        if (data[i + 3] > 128 && data[i + 2] > data[i + 1] * 1.4) fruit++
+        if (data[i + 3] > 128 && data[i + 2] > data[i + 1] * 1.4) fruit[y < width / 2 ? 0 : 1]++
       }
-    assert.ok(fruit > 10, species)
+    assert.ok(fruit.every((n) => n > 10), species)
   }
 })
 
@@ -36,11 +37,23 @@ test('branch cards replace wood and foliage, retaining the cutout on recipe relo
   assert.ok(tree.children[0].geometry.index.count < original.children[0].geometry.index.count)
   assert.ok(tree.stats.triangles < original.stats.triangles / 2)
   assert.deepEqual(getLeafTransforms(tree), getLeafTransforms(copy))
+  const { uv } = tree.children[1].geometry.attributes
+  assert.deepEqual(uv.array, copy.children[1].geometry.attributes.uv.array)
+  assert.deepEqual(new Set(Array.from({ length: uv.count }, (_, i) => tileAt(uv, i))), new Set([1, 2, 3]))
   const image = tree.maps.leaf.albedo.image
   assert.deepEqual(image.data, copy.maps.leaf.albedo.image.data)
   const alpha = (x, y) => image.data[4 * (y * image.width + x) + 3]
-  assert.ok(alpha(96, 0) > 109)
-  assert.equal(alpha(65, 0), 0)
+  const side = image.width / 2
+  const masks = new Set()
+  for (const [x, y] of [[side, 0], [0, side], [side, side]]) {
+    assert.ok(alpha(x + side / 2, y) > 109)
+    assert.equal(alpha(x + 1, y), 0)
+    let mask = ''
+    for (let v = 0; v < side; v++)
+      for (let u = 0; u < side; u++) mask += alpha(x + u, y + v) > 109 ? '1' : '0'
+    masks.add(mask)
+  }
+  assert.equal(masks.size, 3)
   const edit = rules({ ...tree.recipe, cardLeaves: 9 })
   assert.notEqual(partKey('leaf', edit), partKey('leaf', tree.recipe))
   assert.throws(() => tree.rebuildGeometry(edit), /Material/)
@@ -58,7 +71,7 @@ test('crossed shoots stay paired at the wind pivot and survive LOD thinning', ()
     const lod = createMeshLOD(tree, 0.035)
     for (const model of [tree, lod]) {
       const frames = getLeafTransforms(model)
-      const { position, wind } = model.children[1].geometry.attributes
+      const { position, wind, uv } = model.children[1].geometry.attributes
       const stride = position.count / frames.length
       assert.ok(frames.length > 0, species)
       for (let i = 0; i < frames.length; i += 2) {
@@ -67,6 +80,7 @@ test('crossed shoots stay paired at the wind pivot and survive LOD thinning', ()
         assert.deepEqual(frames[i].position, frames[i + 1].position)
         assert.equal(wind.getX(base), 0)
         assert.equal(wind.getY(base), wind.getY(base + stride))
+        assert.notEqual(tileAt(uv, base), tileAt(uv, base + stride))
         for (const [axis, x] of frames[i].position.entries()) {
           const a = position.getComponent(base, axis)
           const b = position.getComponent(base + (model === tree ? 2 : 1), axis)
