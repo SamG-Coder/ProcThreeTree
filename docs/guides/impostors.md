@@ -31,7 +31,18 @@ Each preset sets the method, sampling and surface controls together. Editing a c
 | 360° ring | `ring` | Low-cost horizontal orbits | Picks a single angle at a time |
 | Single billboard | `billboard` | Distant background objects | One camera-facing silhouette and flat depth |
 
-**Mesh only** skips the bake and excludes the atlas from a bundle. Other methods draw two triangles per model. A billboard always uses a single tile. A ring uses every tile as one successive azimuth.
+**Mesh only** skips the bake and excludes the atlas from a bundle. Other methods draw a flat card with the captured views on it. A billboard always uses a single tile. A ring uses every tile as one successive azimuth.
+
+### Cards that fit the plant
+
+A square card around a tree is mostly empty, and the graphics card still has to test every empty pixel. Three.js impostors therefore fit the card to the plant as seen from the current camera angle:
+
+- One tree uses eight stacked strips (16 triangles) that follow its outline.
+- Many trees drawn together use one tight box (2 triangles) each.
+
+The picture stays the same. In a test with 2,500 trees on an RTX 5080, the fitted boxes took 12–24% less GPU time than square cards. A tree seen from close by, or from straight above, uses the square card. So do the other engines.
+
+The outline is measured when an atlas is baked or loaded, so atlases you exported earlier get it too. Set `strips` in [`createImpostor`](../reference/threejs.md#rendering-many-trees) to change it.
 
 ## Controls
 
@@ -107,4 +118,4 @@ Use this with Three.js WebGLRenderer and standard depth. Keep the original mesh 
 
 - [Epic Games, Impostor Baker](https://dev.epicgames.com/documentation/unreal-engine/impostor-baker-plugin-in-unreal-engine) covers sphere capture, pivot alignment, presets and parallax choices.
 - [Amplify Creations, Impostors manual](https://wiki.amplify.pt/index.php?title=Unity_Products%3AAmplify_Impostors%2FManual) explains angular layouts, blending, depth writing and material maps.
-- [Unity, SpeedTree Cutout Editor](https://docs.unity.com/en-us/speedtree-modeler/10/cutout-editor) discusses fitting geometry to silhouettes. TreeGen keeps a two-triangle card.
+- [Unity, SpeedTree Cutout Editor](https://docs.unity.com/en-us/speedtree-modeler/10/cutout-editor) discusses fitting geometry to silhouettes. TreeGen fits strips to the outline instead of cutting a polygon.

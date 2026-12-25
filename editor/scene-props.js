@@ -47,9 +47,12 @@ export async function placeGenerated(ctx, { name, bytes, placements, replace, ca
       const { x, y, z } = source.pivot
       const mm = (v) => Math.round(v * 1000) / 1000
       // The painted area moves with the plants, so store it from their pivot.
+      const local = (list) =>
+        list.map(([a, b, c, ...rest]) => [mm(a - x), mm(b - y), mm(c - z), ...rest.map(mm)])
       prefab.hanging = {
         ...hanging,
-        area: hanging.area.map(([a, b, c, ...rest]) => [mm(a - x), mm(b - y), mm(c - z), ...rest.map(mm)]),
+        area: local(hanging.area),
+        ...(hanging.roots?.length && { roots: local(hanging.roots) }),
       }
     }
     const entities = placements.map(({ position, rotation, scale }, i) => {

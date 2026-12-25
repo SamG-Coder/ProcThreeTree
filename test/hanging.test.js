@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createHangingPlants, createSurface, hangingPlants } from '../src/index.js'
+import { growClimb } from '../src/hanging/climb.js'
 import { growHanging, hangingSites } from '../src/hanging/grow.js'
 import { hangingMaps } from '../src/hanging/texture.js'
 import { hangingSettings, readHanging } from '../src/hanging/plants.js'
@@ -232,4 +233,49 @@ test('the library returns one mesh with wind data and releases its textures', ()
   mesh.dispose()
   assert.equal(released.size, 3)
   assert.equal(createHangingPlants({ area: [[50, 50, 50, 0, 1, 0, 0.2]] }, stand), null)
+})
+
+const trunk = () => {
+  const list = [new T.CylinderGeometry(0.3, 0.4, 5, 24, 20).translate(0, 2.5, 0), new T.BoxGeometry(8, 0.2, 8).translate(0, -0.1, 0)]
+  return createSurface(new Float32Array(list.flatMap((g) => [...g.toNonIndexed().attributes.position.array])))
+}
+
+test('a climbing vine follows a wall and a trunk from one point', () => {
+  const plants = [{ name: 'English Ivy' }]
+  for (const [surface, root] of [[stand, [0, 0.3, 0, 0, 0, 1, 0.2]], [trunk(), [0.4, 0.05, 0, 1, 0, 0, 0.2]]]) {
+    const options = { plants, roots: [root], climb: 2.2, spread: 0.8, seed: 3 }
+    const { stems, area } = growClimb(options, surface, () => 0)
+    assert.ok(stems.length > 4 && area.length > 20)
+    let top = 0
+    for (const { points, normals } of stems)
+      points.forEach((p, i) => {
+        top = Math.max(top, p[1])
+        assert.ok(surface.nearest(...p, 1).distance < 1e-4)
+        assert.ok(Math.abs(Math.hypot(...normals[i]) - 1) < 1e-6)
+        if (i) assert.ok(Math.hypot(...p.map((v, k) => v - points[i - 1][k])) < 0.16)
+      })
+    assert.ok(top > root[1] + 1.4 && top < root[1] + 2.4, 'Height ' + top)
+    assert.deepEqual(growClimb(options, surface, () => 0), { stems, area })
+    const data = growHanging(options, surface, () => 0)
+    assert.ok(data.leaves > 300 && data.position.every(Number.isFinite))
+    assert.ok(data.index.every((i) => i < data.position.length / 3))
+  }
+})
+
+test('a climbing vine finds the trunk beside a click on the ground', () => {
+  const options = { plants: [{ name: 'Boston Ivy' }], climb: 2 }
+  const near = growClimb({ ...options, roots: [[0.8, 0, 0, 0, 1, 0, 0.2]] }, trunk(), () => 0)
+  assert.ok(near.stems.length > 3)
+  const far = growClimb({ ...options, roots: [[3, 0, 3, 0, 1, 0, 0.2]] }, trunk(), () => 0)
+  assert.equal(far.stems.length, 0)
+  assert.equal(growHanging({ ...options, roots: [[3, 0, 3, 0, 1, 0, 0.2]] }, trunk(), () => 0), null)
+})
+
+test('roots of climbing vines are saved and checked', () => {
+  const root = [0, 0, 0, 0, 0, 1, 0.2]
+  assert.deepEqual(readHanging({ roots: [root] }).roots, [root])
+  assert.equal(readHanging({ area: [root] }).roots, undefined)
+  assert.throws(() => readHanging({ area: [] }))
+  assert.throws(() => readHanging({ roots: Array(25).fill(root) }))
+  assert.throws(() => hangingSettings({ climb: 99 }))
 })
