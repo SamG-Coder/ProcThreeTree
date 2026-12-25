@@ -1,3 +1,32 @@
+# TreeGen Studio 2.26.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.26.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.26.0/TreeGen-Engines.zip) · [All 100 minerals](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.26.0/docs/library/minerals.md)
+
+## 100 minerals and ores
+
+**Asset type → Rocks & minerals** now has minerals below the rocks, in five groups: 16 kinds of quartz, 12 geodes, 44 crystals and gemstones, 22 ores and 6 native metals.
+
+- **Real crystal shapes:** quartz ends in six-sided points, pyrite grows in striated cubes and bismuth builds stepped squares. Each model was compared with pictures of the real mineral.
+- **Hollow geodes:** amethyst, citrine, celestine and agate geodes are open, with banded walls and crystals inside.
+- **Metal and glass:** ores and native metals have metallic textures. Clear crystals catch light inside.
+- **New controls:** **Crystal size**, **Crystal count**, **Clarity**, **Metallic** and an accent colour. Every seed grows another specimen.
+
+Exports and lower mesh levels work as they do for rocks. [Guide with references](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.26.0/docs/library/minerals.md)
+
+## For developers
+
+- `mineralCatalog` and `findMinerals` list the minerals, and `createRock` builds them. `findRocks` still returns only the 25 rocks.
+- `findAssets({ kind: 'rock' })` now returns rocks and minerals.
+- In WebGPU, metals need `scene.environment`.
+
+## Good to know
+
+- The rocks and plants look the same as in 2.25.0.
+- The Spawn mod does not include the minerals yet.
+- Thanks to tobyplowy for the idea.
+
+[Changes since 2.25.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.25.0...v2.26.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.26.0/SHA256SUMS)
+
 # TreeGen Studio 2.25.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.25.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.25.0/TreeGen-Engines.zip) · [Foliage guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.25.0/docs/guides/foliage.md)
