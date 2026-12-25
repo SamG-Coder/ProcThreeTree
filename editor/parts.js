@@ -114,11 +114,16 @@ function sourceKey(part, recipe) {
   if (part !== 'bark' && recipe.frondWidth)
     values.push(recipe.frondWidth, recipe.frondArch, recipe.unfurl)
   if (part === 'leaf' && recipe.planes) values.push(recipe.variant, recipe.density, recipe.variation)
+  if (part !== 'bark' && recipe.patchCards) values.push('cards' + recipe.patchCards)
   if (part === 'leaf' && meshAtlas(recipe)) values.push(recipe.detail)
   if (part === 'leaf' && usesBranchCards(recipe))
     values.push(recipe.detail, recipe.bark, recipe.youngBark, recipe.organDensity, recipe.organSize, shootScale(recipe))
   return (
     values.join('|') +
+    (part === 'geometry' && (recipe.leafRounding || recipe.crownShade !== undefined)
+      ? `|light${recipe.leafRounding}:${recipe.crownShade}`
+      : '') +
+    (part !== 'bark' && recipe.cardSpan ? '|' + recipe.cardSpan : '') +
     (part === 'geometry' && recipe.branchSketch
       ? '|sketch:' + JSON.stringify(recipe.branchSketch)
       : '') +
