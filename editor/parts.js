@@ -43,10 +43,10 @@ const planeFields = {
   leaf: [...fields.leaf, 'roughness'],
 }
 const stoneFields = {
-  geometry: 'species seed variant detail height width depth roundness fractures layers pores'.split(' '),
+  geometry: 'species seed variant detail height width depth roundness fractures layers pores crystalSize crystalCount'.split(' '),
   bark: (
     'species seed variant resolution matrix mineral roundness fractures layers pores ' +
-    'relief roughness grain lichen'
+    'relief roughness grain lichen accent metal crystalSize crystalCount'
   ).split(' '),
 }
 const natureFields = {

@@ -22,6 +22,7 @@ import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
+import { isMineral, mineralLooks } from '../src/rocks/minerals/catalog.js'
 import { comparison } from './compare.js'
 import './compare.css'
 import { resolveSpecies } from '../src/plants/names.js'
@@ -714,7 +715,7 @@ let chosenSpan
 function modelSpan() {
   if (pair.active) return pairSpan
   return (
-    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) ? 4 : 0)
+    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) && !isMineral(tree.recipe.species) ? 4 : 0)
   )
 }
 function overview(aspect, span = modelSpan()) {
@@ -1738,6 +1739,17 @@ function renderInspector() {
       field(stone, 'Height', 'height', 0.001, 'm')
       field(stone, 'Width / height', 'width')
       field(stone, 'Depth / height', 'depth')
+      if (isMineral(recipe.species)) {
+        const { layout } = mineralLooks[recipe.species]
+        if (!['solid', 'nodule', 'twin'].includes(layout)) {
+          const crystals = section(root, 'Crystals', 'Gem')
+          field(crystals, 'Crystal size', 'crystalSize')
+          field(crystals, 'Crystal count', 'crystalCount')
+        }
+        // Crystal faces do not erode. Only specimens with a host stone or a
+        // massive body use the weathering controls.
+        if (['mass', 'rosette', 'nodule', 'geode', 'hopper'].includes(layout) || recipe.pattern === 'nugget') return
+      }
       const form = section(root, 'Erosion', 'Layers2')
       field(form, 'Roundness', 'roundness')
       field(form, 'Fractures', 'fractures')
@@ -1986,10 +1998,15 @@ function renderInspector() {
       stone.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
       tint(stone, 'Base colour', 'matrix')
       tint(stone, 'Mineral colour', 'mineral')
+      if (isMineral(recipe.species)) {
+        tint(stone, 'Accent colour', 'accent')
+        field(stone, 'Clarity', 'clarity')
+        field(stone, 'Metallic', 'metal')
+      }
       field(stone, 'Grain frequency', 'grain')
       field(stone, 'Surface relief', 'relief')
       field(stone, 'Roughness', 'roughness')
-      field(stone, 'Lichen', 'lichen')
+      if (!isMineral(recipe.species)) field(stone, 'Lichen', 'lichen')
       previews()
       return
     }

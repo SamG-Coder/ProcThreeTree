@@ -516,12 +516,12 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "2,137 models by habitat, country and type.",
+   "summary": "2,237 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 2,137 procedural trees, shrubs, flowers, crops, ferns and rocks.",
+     "description": "Find your way around 2,237 procedural trees, shrubs, flowers, crops, ferns, rocks and minerals.",
      "tags": [
       "beginner"
      ]
@@ -662,6 +662,12 @@
      "path": "rocks",
      "title": "Rocks and formations",
      "description": "25 procedural rocks with fractures, minerals and moss.",
+     "tags": []
+    },
+    {
+     "path": "minerals",
+     "title": "Minerals and ores",
+     "description": "100 procedural minerals, geodes, gemstones, ores and native metals with their references.",
      "tags": []
     },
     {
