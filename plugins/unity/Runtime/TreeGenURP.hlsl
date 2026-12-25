@@ -2,9 +2,9 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 CBUFFER_START(UnityPerMaterial)
     float4 _Motion, _Shape, _Underside;
-    float _Leaf, _Opacity, _Transmission, _GraphUnlit;
+    float _Leaf, _Opacity, _Transmission, _GraphUnlit, _Cutoff;
 CBUFFER_END
-#include "TreeGenWind.hlsl"
+#include "TreeGenSurface.hlsl"
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
 TEXTURE2D(_ORM); SAMPLER(sampler_ORM);
@@ -41,6 +41,12 @@ Varying TreeVertex(Vertex v)
     o.tint = v.tint.rgb;
     o.uv = v.uv;
     return o;
+}
+half3 NormalWS(Varying i, half side)
+{
+    half3 t = TreeGenNormalTS(SAMPLE_TEXTURE2D(_NormalMap,sampler_NormalMap,i.uv).xyz,side);
+    half3 b = cross(i.normalWS,i.tangentWS.xyz)*i.tangentWS.w;
+    return NormalizeNormalPerPixel(mul(t,half3x3(i.tangentWS.xyz,b,i.normalWS)));
 }
 half4 Depth(Varying i) : SV_Target
 {

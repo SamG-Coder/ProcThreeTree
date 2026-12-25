@@ -4,7 +4,7 @@ import { languages, setLanguage } from './locales/index.js'
 import { syncPicker } from './picker.js'
 
 const key = 'treegen-foliage-v1'
-const defaults = { pine: 100, tree: 100, cutout: false, language: 'auto' }
+const defaults = { pine: 100, tree: 100, cutout: false, language: 'auto', unity: 'standard' }
 const percent = (n) => (Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100)
 export function readPreferences() {
   try {
@@ -14,6 +14,7 @@ export function readPreferences() {
         pine: percent(value.pine),
         tree: percent(value.tree),
         cutout: value.cutout === true,
+        unity: value.unity === 'graph' ? 'graph' : 'standard',
         language: languages.includes(value.language) ? value.language : 'auto',
       }
   } catch {
@@ -23,6 +24,8 @@ export function readPreferences() {
 }
 const current = readPreferences()
 export const exportCutout = () => current.cutout
+// Which shader the Unity plugin gives an exported tree: standard or graph.
+export const unityShader = () => current.unity
 
 // Called only when starting a fresh specimen. Projects, undo, edits and
 // the package API stay independent of this browser's preferences.
@@ -46,6 +49,8 @@ export function setupPreferences(notify) {
       input.oninput()
     }
     el('forceCutout').checked = values.cutout
+    el('unityShader').value = values.unity
+    syncPicker(el('unityShader'))
     el('studioLanguage').value = values.language
     syncPicker(el('studioLanguage'))
   }
@@ -81,13 +86,16 @@ export function setupPreferences(notify) {
     event.preventDefault()
     for (const type of types) current[type] = el(type + 'Opacity').valueAsNumber
     current.cutout = el('forceCutout').checked
+    current.unity = el('unityShader').value
     const changed = current.language !== el('studioLanguage').value
     current.language = el('studioLanguage').value
     if (changed) setLanguage(current.language)
     dialog.close()
     try {
       localStorage.setItem(key, JSON.stringify(current))
-      notify(changed ? 'Settings saved.' : 'Settings saved. Select or reset a tree to use its new opacity.')
+      notify(
+        changed ? 'Settings saved.' : 'Settings saved. Select or reset a tree to use its new opacity.',
+      )
     } catch {
       notify('Browser storage unavailable. Settings apply to this session only.')
     }

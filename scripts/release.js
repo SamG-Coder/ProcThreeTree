@@ -87,7 +87,7 @@ function include(dir) {
       include(path)
     else if (
       entry.isFile() &&
-      /\.(?:cs|cpp|h|shader|hlsl|asmdef|meta|uplugin|json|gd|gdshader|uid|cfg|py)$/.test(path)
+      /\.(?:cs|cpp|h|shader|shadergraph|hlsl|asmdef|meta|uplugin|json|gd|gdshader|uid|cfg|py)$/.test(path)
     )
       kit[path] = readFileSync(path)
   }

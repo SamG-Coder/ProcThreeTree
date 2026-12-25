@@ -107,6 +107,17 @@ test('PTT1 has interleaved parts and six original maps with no extra data', () =
   model.dispose()
   tree.dispose()
 })
+test('engine files carry the Unity shader choice and stay the same without it', () => {
+  const tree = createTree({ species: 'Wood Millet', resolution: 128 })
+  const options = { profile: 'full', count: 1, system: 'none' }
+  const plain = enginePack(tree, options)
+  assert.equal(decode(plain, 'TGE1').header.unity, undefined)
+  assert.deepEqual(enginePack(tree, { ...options, unityShader: 'standard' }), plain)
+  assert.deepEqual(decode(enginePack(tree, { ...options, unityShader: 'graph' }), 'TGE1').header.unity, {
+    shader: 'graph',
+  })
+  tree.dispose()
+})
 test('Single-material engine files omit empty parts and disable wind on stone', () => {
   for (const [species, part] of [
     ['Wood Millet', 'leaf'],

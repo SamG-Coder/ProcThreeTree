@@ -8,6 +8,29 @@ Tested with Unity 6000.6.7f1 in the Built-in, URP and HDRP pipelines. [Watch the
 
 ![Two oak instances on Unity Terrain](../images/screens/terrain.webp)
 
+## Choose a shader
+
+| Shader | Pipelines | Use it when |
+| --- | --- | --- |
+| Standard | Built-in, URP, HDRP | You want it to work everywhere. This is the default. |
+| Shader Graph | URP | You want to change the material in Unity's graph editor. |
+
+Set the default in Studio under **Export → Settings → Unity shader**. To change one tree in Unity, select the `.treegen` file, set **Shader** in the Inspector and click **Apply**. You can switch back at any time.
+
+Both use the same code for wind, cutouts and colour, so a tree looks the same with either. To make your own version, copy `FoliageGraph.shadergraph` from the package's Runtime folder into Assets. Package updates replace the original. Then assign your copy to a duplicate of the tree's material.
+
+In a project without URP, a tree set to Shader Graph uses the standard shader and shows a warning. It switches by itself when you change the pipeline.
+
+## Surface Cache GI
+
+Both shaders support Unity's real-time bounce light in URP. Tested with Unity 6000.6.7f1.
+
+1. In **Project Settings → Player → Scripting Define Symbols**, add `SURFACE_CACHE`.
+2. In the same window, turn off **Static Batching**.
+3. Select your URP Renderer asset and add **Surface Cache Global Illumination** under **Add Renderer Feature**.
+
+Trees then receive light that bounces off the ground and walls, and pass their own colour on. The shaders also write normals and motion vectors for effects such as temporal anti-aliasing.
+
 ## Check your import
 
 The sample has three LODs and 22 collision capsules. The trunk stays rooted while the canopy moves.

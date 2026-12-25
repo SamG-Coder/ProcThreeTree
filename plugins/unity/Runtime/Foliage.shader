@@ -12,6 +12,7 @@ Shader "TreeGen/Foliage"
         _Underside ("Linear underside RGB and mix", Vector) = (1,1,1,0)
         _Transmission ("Leaf transmission", Float) = 1
         _GraphUnlit ("Use baked lighting", Float) = 0
+        [HideInInspector] _Cutoff ("Alpha cutoff", Float) = .43
     }
     SubShader
     {
@@ -70,7 +71,7 @@ Shader "TreeGen/Foliage"
     SubShader
     {
         PackageRequirements { "com.unity.render-pipelines.universal": "17.0" }
-        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="AlphaTest" "RenderType"="TransparentCutout" "AlwaysRenderMotionVectors"="true" }
         Cull Off
         Pass
         {
@@ -85,6 +86,7 @@ Shader "TreeGen/Foliage"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma vertex TreeVertex
             #pragma fragment Lit
             half4 Lit(Varying i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
@@ -93,34 +95,28 @@ Shader "TreeGen/Foliage"
                 half4 base = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv);
                 TreeGenCoverage(base.a,i.clipPos.xy);
                 half3 orm = SAMPLE_TEXTURE2D(_ORM,sampler_ORM,i.uv).rgb;
-                half3 pigment = base.rgb;
-                #ifdef UNITY_COLORSPACE_GAMMA
-                pigment = SRGBToLinear(pigment);
-                #endif
-                half signFace = IS_FRONT_VFACE(face, 1., -1.);
-                if (_GraphUnlit<.5 && _Leaf>.5 && signFace<0)
-                    pigment=lerp(pigment,_Underside.rgb*sqrt(dot(pigment,half3(.2126,.7152,.0722))),_Underside.w);
-                pigment *= i.tint;
-                #ifdef UNITY_COLORSPACE_GAMMA
-                pigment = LinearToSRGB(pigment);
-                #endif
+                half side = IS_FRONT_VFACE(face, 1., -1.);
+                half3 pigment = TreeGenPigment(base.rgb,i.tint,side);
                 if (_GraphUnlit>.5) return half4(pigment,1);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = pigment;
-                s.normalTS = normalize(SAMPLE_TEXTURE2D(_NormalMap,sampler_NormalMap,i.uv).xyz*2-1);
-                s.normalTS.z *= signFace;
+                s.normalTS = half3(0,0,1);
                 s.occlusion = orm.r;
                 s.smoothness = 1-orm.g;
                 s.metallic = orm.b;
-                s.emission = pigment*_Leaf*_Transmission*.075;
+                s.emission = TreeGenGlow(pigment);
                 s.alpha = 1;
                 InputData data = (InputData)0;
                 data.positionWS = i.positionWS;
                 data.positionCS = i.clipPos;
                 data.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half3 b = cross(i.normalWS,i.tangentWS.xyz)*i.tangentWS.w;
-                data.normalWS = NormalizeNormalPerPixel(mul(s.normalTS,half3x3(i.tangentWS.xyz,b,i.normalWS)));
+                data.normalWS = NormalWS(i,side);
+                // Surface Cache GI. Tested from Unity 6000.6 on.
+                #if defined(_SCREEN_SPACE_IRRADIANCE) && UNITY_VERSION >= 60000600
+                data.bakedGI = SampleScreenSpaceGI(i.clipPos.xy);
+                #else
                 data.bakedGI = SampleSH(data.normalWS);
+                #endif
                 data.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 data.shadowMask = 1;
                 data.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clipPos);
@@ -163,6 +159,118 @@ Shader "TreeGen/Foliage"
                 #endif
                 o.clipPos = TransformWorldToHClip(ApplyShadowBias(o.positionWS,o.normalWS,l));
                 return o;
+            }
+            ENDHLSL
+        }
+        // Screen space effects and Surface Cache GI read normals, motion and a material's colour.
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormalsOnly" }
+            HLSLPROGRAM
+            #include "TreeGenURP.hlsl"
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma vertex TreeVertex
+            #pragma fragment Normals
+            half4 Normals(Varying i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                TreeGenCoverage(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).a,i.clipPos.xy);
+                float3 n = NormalWS(i,IS_FRONT_VFACE(face, 1., -1.));
+                #if defined(_GBUFFER_NORMALS_OCT)
+                return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n)*.5+.5)),0);
+                #else
+                return half4(n,0);
+                #endif
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "MotionVectors"
+            Tags { "LightMode"="MotionVectors" }
+            ColorMask RG
+            HLSLPROGRAM
+            #include "TreeGenURP.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #pragma vertex Vert
+            #pragma fragment Motion
+            struct Moving
+            {
+                float4 clipPos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float4 now : TEXCOORD1;
+                float4 before : TEXCOORD2;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+            Moving Vert(Vertex v)
+            {
+                Varying i = TreeVertex(v);
+                Moving o = (Moving)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.clipPos = i.clipPos;
+                o.uv = i.uv;
+                o.now = mul(_NonJitteredViewProjMatrix,float4(i.positionWS,1));
+                float4x4 m = UNITY_PREV_MATRIX_M;
+                float3 last = mul(m,float4(v.positionOS,1)).xyz;
+                last += TreeGenWindAt(last,i.normalWS,v.positionOS.y,v.wind,m._m03_m23,_LastTimeParameters.x);
+                o.before = mul(_PrevViewProjMatrix,float4(last,1));
+                return o;
+            }
+            float4 Motion(Moving i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                TreeGenCoverage(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).a,i.clipPos.xy);
+                return float4(CalcNdcMotionVectorFromCsPositions(i.now,i.before),0,0);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode"="Meta" }
+            HLSLPROGRAM
+            #include "TreeGenURP.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+            #pragma shader_feature EDITOR_VISUALIZATION
+            #pragma vertex Flat
+            #pragma fragment Bounce
+            struct Chart { float4 positionOS : POSITION; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float2 uv2 : TEXCOORD2; };
+            struct Texel
+            {
+                float4 clipPos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                #ifdef EDITOR_VISUALIZATION
+                float2 VizUV : TEXCOORD1;
+                float4 LightCoord : TEXCOORD2;
+                #endif
+            };
+            Texel Flat(Chart v)
+            {
+                Texel o = (Texel)0;
+                o.clipPos = UnityMetaVertexPosition(v.positionOS.xyz,v.uv1,v.uv2);
+                o.uv = v.uv0;
+                #ifdef EDITOR_VISUALIZATION
+                UnityEditorVizData(v.positionOS.xyz,v.uv0,v.uv1,v.uv2,o.VizUV,o.LightCoord);
+                #endif
+                return o;
+            }
+            half4 Bounce(Texel i) : SV_Target
+            {
+                half3 colour = TreeGenPigment(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).rgb,1,1);
+                MetaInput m = (MetaInput)0;
+                m.Albedo = _GraphUnlit>.5 ? 0 : colour;
+                m.Emission = _GraphUnlit>.5 ? colour : TreeGenGlow(colour);
+                #ifdef EDITOR_VISUALIZATION
+                m.VizUV = i.VizUV;
+                m.LightCoord = i.LightCoord;
+                #endif
+                return UnityMetaFragment(m);
             }
             ENDHLSL
         }

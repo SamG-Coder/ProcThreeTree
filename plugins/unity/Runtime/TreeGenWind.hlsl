@@ -3,11 +3,12 @@
 float4 _TreeZone, _TreeOrigin;
 float _TreePulse;
 
-float3 TreeGenWind(float3 pos, float3 normalWS, float localY, float4 data, float2 origin)
+// The wind at a given time in seconds. Motion vectors ask for the previous frame.
+float3 TreeGenWindAt(float3 pos, float3 normalWS, float localY, float4 data, float2 origin, float time)
 {
     float2 dir=_Shape.yz;
     float strength=_Motion.x;
-    float t=_Time.y*_Motion.y;
+    float t=time*_Motion.y;
     if (_TreeZone.w > 0)
     {
         float3 flow=_TreeOrigin.xyz;
@@ -17,7 +18,7 @@ float3 TreeGenWind(float3 pos, float3 normalWS, float localY, float4 data, float
             strength*=saturate(1-length(flow)/_TreeOrigin.w);
         }
         dir=flow.xz/max(.001,length(flow.xz));
-        strength*=clamp(_TreeZone.x*(1+_TreeZone.z*sin(_Time.y*_TreePulse*6.283185)
+        strength*=clamp(_TreeZone.x*(1+_TreeZone.z*sin(time*_TreePulse*6.283185)
             +.15*_TreeZone.y*sin(t*5+pos.x)), -2, 2);
     }
     float gust=sin(t*1.72+dot(pos.xz,float2(.35,.22)));
@@ -30,12 +31,20 @@ float3 TreeGenWind(float3 pos, float3 normalWS, float localY, float4 data, float
         +float3(dir.x,.35,dir.y)*.48*cos(a));
     return d*strength;
 }
+float3 TreeGenWind(float3 pos, float3 normalWS, float localY, float4 data, float2 origin)
+{
+    return TreeGenWindAt(pos,normalWS,localY,data,origin,_Time.y);
+}
+float TreeGenDither(float2 pixel)
+{
+    return frac(52.982*frac(dot(floor(pixel),float2(.06711,.005838))));
+}
 void TreeGenCoverage(float alpha, float2 pixel)
 {
     if (_Leaf>.5)
     {
         clip(alpha-.43);
-        clip(_Opacity-frac(52.982*frac(dot(floor(pixel),float2(.06711,.005838))))-.00001);
+        clip(_Opacity-TreeGenDither(pixel)-.00001);
     }
 }
 #endif

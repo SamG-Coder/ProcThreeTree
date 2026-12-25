@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "vite",
     "bridge": "node scripts/bridge.js",
+    "build:unity": "node scripts/unity-graph.js",
     "build:blender": "node scripts/blender-bridge.js",
     "build:spawn": "node scripts/spawn.js",
     "fixture": "node scripts/engine-fixture.js",

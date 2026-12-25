@@ -9,19 +9,31 @@ using UnityEditor.AssetImporters;
 
 namespace TreeGen
 {
-    [ScriptedImporter(7, "treegen")]
+    public enum TreeGenShader
+    {
+        [InspectorName("From file")] FromFile,
+        [InspectorName("Standard (Built-in, URP, HDRP)")] Standard,
+        [InspectorName("Shader Graph (URP)")] ShaderGraph
+    }
+
+    [ScriptedImporter(8, "treegen")]
     public sealed class TreeGenImporter : ScriptedImporter
     {
+        [Tooltip("From file uses the choice made in TreeGen Studio.")]
+        public TreeGenShader shader = TreeGenShader.FromFile;
+
 #pragma warning disable 0649
         [Serializable] class Header
         {
             public float height;
+            public UnityOptions unity;
             public Wind wind;
             public Recipe recipe;
             public Surface[] materials;
             public Capsule[] capsules;
             public Level[] levels;
         }
+        [Serializable] class UnityOptions { public string shader; }
         [Serializable] class Recipe { public string underside; public float undersideMix,transmission; public Style shader; }
         [Serializable] class Style { public GraphOutput output; }
         [Serializable] class GraphOutput { public bool unlit; }
@@ -75,7 +87,43 @@ namespace TreeGen
         }
 
         static string ShaderPath => AssetDatabase.GUIDToAssetPath("8e62ae989a10843459048f5743085e42");
-        static string[] GatherDependenciesFromSourceFile(string path) => new[] { ShaderPath };
+        static string GraphPath => AssetDatabase.GUIDToAssetPath("2e4bb88f2be0594987d8aa0ecbb0eb71");
+        static string[] GatherDependenciesFromSourceFile(string path) => new[] { ShaderPath, GraphPath };
+
+        // Trees with the Shader Graph import again when the project changes its render pipeline.
+        const string PipelineKey = "TreeGen/RenderPipeline";
+        static bool Universal => GraphicsSettings.currentRenderPipeline &&
+            GraphicsSettings.currentRenderPipeline.GetType().Name=="UniversalRenderPipelineAsset";
+        [InitializeOnLoadMethod]
+        static void WatchPipeline()
+        {
+            bool known = Universal;
+            void Tell(bool universal) => AssetDatabase.RegisterCustomDependency(PipelineKey,Hash128.Compute(universal ? 1 : 0));
+            Tell(known);
+            EditorApplication.update += () =>
+            {
+                if (Universal==known || EditorApplication.isPlayingOrWillChangePlaymode) return;
+                known = Universal;
+                Tell(known);
+                AssetDatabase.Refresh();
+            };
+        }
+
+        Shader FindShader(AssetImportContext ctx, Header h)
+        {
+            bool graph = shader==TreeGenShader.ShaderGraph || (shader==TreeGenShader.FromFile && h.unity?.shader=="graph");
+            if (graph)
+            {
+                ctx.DependsOnCustomDependency(PipelineKey);
+                if (!string.IsNullOrEmpty(GraphPath)) ctx.DependsOnArtifact(GraphPath);
+                var found = Universal ? AssetDatabase.LoadAssetAtPath<Shader>(GraphPath) : null;
+                if (found) return found;
+                ctx.LogImportWarning("The TreeGen Shader Graph needs the Universal Render Pipeline. This tree uses the standard TreeGen shader instead.");
+            }
+            var standard = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            if (!standard) throw new InvalidOperationException("Missing TreeGen/Foliage shader at "+ShaderPath);
+            return standard;
+        }
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
@@ -92,12 +140,11 @@ namespace TreeGen
             ctx.SetMainObject(root);
             ctx.AddObjectToAsset("settings",new TextAsset(json){name="TreeGen settings"});
             var materials=new Dictionary<string, Material>();
-            var shader=AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
-            if (!shader) throw new InvalidOperationException("Missing TreeGen/Foliage shader at "+ShaderPath);
+            var foliage=FindShader(ctx,h);
             foreach (var s in h.materials)
             {
                 Check((s.name=="leaf" || s.name=="bark" || s.name=="cut") && s.maps.Length==3);
-                var mat=new Material(shader){name=s.name,enableInstancing=true,doubleSidedGI=true};
+                var mat=new Material(foliage){name=s.name,enableInstancing=true,doubleSidedGI=true};
                 int channel=0;
                 foreach (string slot in new[]{"_MainTex","_NormalMap","_ORM"})
                 {
