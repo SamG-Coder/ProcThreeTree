@@ -1864,7 +1864,16 @@ function renderInspector() {
       )
       field(roots, 'Root flare', 'flare')
       const standard = kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)
-      if (!recipe.rootSite && standard) field(roots, 'Surface roots', 'surfaceRoots')
+      if (!recipe.rootSite && standard) {
+        choice(roots, 'Roots above ground', recipe.baseRoots ?? 'on', [['on', 'On'], ['off', 'Off']], (v) => {
+          record()
+          if (v === 'off') recipe.baseRoots = v
+          else delete recipe.baseRoots
+          inspector()
+          rebuild()
+        })
+        if (!recipe.baseRoots) field(roots, 'Surface roots', 'surfaceRoots')
+      }
       roots.insertAdjacentHTML(
         'beforeend',
         '<button id="siteLauncher">' +

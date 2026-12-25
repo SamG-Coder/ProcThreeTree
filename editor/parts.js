@@ -73,7 +73,7 @@ function cutKey(recipe) {
   if (recipe.asset || recipe.planes) return ''
   const p = conditionMaterial(growthParameters(recipe))
   const ends = cutEnds(p)
-  return ends && [ends, cutSize(p, ends), p.species, p.seed, p.habit, p.bark, p.youngBark, ...cutMapKeys.map((k) => p[k])].join('|')
+  return ends && [ends, cutSize(p, ends), p.species, p.seed, p.habit, p.bark, p.youngBark, ...cutMapKeys.map((k) => p[k]), recipe.images?.cut && JSON.stringify(recipe.images.cut)].join('|')
 }
 
 export function partKey(part, recipe) {
@@ -123,6 +123,7 @@ function sourceKey(part, recipe) {
     (part === 'geometry' && (recipe.leafRounding || recipe.crownShade !== undefined)
       ? `|light${recipe.leafRounding}:${recipe.crownShade}`
       : '') +
+    (part === 'geometry' && recipe.baseRoots ? '|roots' + recipe.baseRoots : '') +
     (part !== 'bark' && recipe.cardSpan ? '|' + recipe.cardSpan : '') +
     (part === 'geometry' && recipe.branchSketch
       ? '|sketch:' + JSON.stringify(recipe.branchSketch)

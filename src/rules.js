@@ -26,6 +26,7 @@ import { deadStubSettings } from './dead-stub-settings.js'
 import { cutColour } from './cut-wood.js'
 import { isFan, isFrond } from './plants/frond-cards.js'
 import { rootSiteSettings } from './root-site.js'
+import { supportsSurfaceRoots } from './surface-roots.js'
 import { phenologyId, dateOptions } from './phenology.js'
 import { growthSettings } from './growth-settings.js'
 import {
@@ -2323,6 +2324,7 @@ export const options = {
   heightMode: ['natural', 'legacy'],
   planes: Object.keys(cardLayouts),
   patchCards: ['off', 'on'],
+  baseRoots: ['on', 'off'],
   detail: ['balanced', 'closeup'],
   shape: [
     'oak',
@@ -2489,6 +2491,8 @@ function baseRecipe(input) {
     const value = Math.max(lo, Math.min(hi, input[key]))
     if (value !== usual) r[key] = value
   }
+  if (input.baseRoots !== undefined && !options.baseRoots.includes(input.baseRoots)) throw Error('Invalid baseRoots')
+  if (input.baseRoots === 'off' && supportsSurfaceRoots(species, r.habit)) r.baseRoots = 'off'
   if (input.patchCards !== undefined && !options.patchCards.includes(input.patchCards)) throw Error('Invalid patchCards')
   if (input.patchCards === 'on' && hasPatchCards(species)) r.patchCards = 'on'
   if (input.prairieMesh === true && ['Big Bluestem', 'Wild Bergamot', 'Sideoats Grama', 'Switchgrass'].includes(species))

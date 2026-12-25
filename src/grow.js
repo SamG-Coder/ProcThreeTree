@@ -1101,6 +1101,8 @@ function growBase(recipe) {
         const v = points.at(-1).clone().sub(points[0]).setY(0)
         bearings.push({ angle: Math.atan2(v.z, v.x), span: v.length() })
       }
+    : p.baseRoots === 'off'
+    ? () => {}
     : surfaceRoots(p, parent, grids, branches, joints) ??
       // Palms and cycads stand on a mat of fine roots, not on woody spurs.
       // Mangroves and swamp cypresses have their own stilts, loops and knees.
