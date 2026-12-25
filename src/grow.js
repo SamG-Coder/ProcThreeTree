@@ -16,6 +16,8 @@ import { growFern } from './plants/fern-geometry.js'
 import { growTussock } from './plants/tussock.js'
 import { growCrop } from './plants/crop-geometry.js'
 import { rockGeometry } from './rocks/geometry.js'
+import { isMineral } from './rocks/minerals/catalog.js'
+import { mineralGeometry } from './rocks/minerals/geometry.js'
 import { cutChart, cutEnds, cutLevel, lopped } from './cut-wood.js'
 import { pickLeaves, saw } from './saw.js'
 import { growthParameters } from './growth.js'
@@ -234,7 +236,7 @@ function growBase(recipe) {
   if (recipe.asset === 'nature')
     return { wood: emptyBark(new Batch(1)), ...growNature(recipe, new Batch(8192), random(recipe.seed)) }
   if (recipe.asset === 'rock')
-    return { wood: rockGeometry(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
+    return { wood: (isMineral(recipe.species) ? mineralGeometry : rockGeometry)(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
   if (isPatchMesh(recipe)) {
     const draw = cover[recipe.species]?.tuft ? growFlowers : patchGrowers[plantKind[recipe.species]]
     return {

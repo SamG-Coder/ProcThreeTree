@@ -6,6 +6,8 @@ import { leafMapKeys, barkMapKeys, cutMapKeys } from './designer.js'
 import { isRigid } from './nature/catalog.js'
 import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
+import { isMineral } from './rocks/minerals/catalog.js'
+import { mineralShader } from './rocks/minerals/shader.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
 import { isTreeMesh, meshAtlas, plantKind, usesBranchCards } from './plants/catalog.js'
@@ -242,6 +244,7 @@ export class ThreeJSTreeGen extends T.Group {
             '#include <opaque_fragment>',
             'if(graphUnlit>0.5) outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>',
           )
+        if (isMineral(p.species)) mineralShader(shader, p)
         if (p.asset === 'rock') return
         if (panel) {
           shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
@@ -270,7 +273,7 @@ export class ThreeJSTreeGen extends T.Group {
         }
       }
       material.customProgramCacheKey = () =>
-        p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' + (needles === true ? '' : needles) : '') +
+        isMineral(p.species) ? 'mineral' : p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' + (needles === true ? '' : needles) : '') +
         (isLeaf && petalled(p) ? 'flower' + isTreeMesh(p) : '') + (!isLeaf && this.maps.cut ? 'cut' : '')
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)

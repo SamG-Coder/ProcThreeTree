@@ -91,7 +91,9 @@ for (const file of readdirSync(join(plugin, 'mod')))
   copyFileSync(join(plugin, 'mod', file), join(out, file))
 
 // The menu's list, and the same list for people who write their own game code.
-const { assetCatalog } = await import(pathToFileURL(join(root, 'src/catalog.js')))
+// Minerals wait for their own picture sheet and reflections in the mod.
+const { assetCatalog: library } = await import(pathToFileURL(join(root, 'src/catalog.js')))
+const assetCatalog = library.filter((a) => a.group !== 'Minerals')
 const sheets = JSON.parse(readFileSync(join(plugin, 'sheets.json'), 'utf8'))
 if (sheets.length * 144 < assetCatalog.length)
   throw Error('Upload new library sheets and list them in sheets.json')

@@ -43,7 +43,7 @@ const collator = new Intl.Collator('en', { sensitivity: 'base' })
 const compare = (a, b) => (typeof a === 'number' ? a - b : collator.compare(a, b))
 
 function addDetails(button, item, label) {
-  const { name, kind, type, regions, height } = item
+  const { name, kind, type, group, regions, height } = item
   const counts = stats[name]
   const unit = isNature(name)
     ? 'surfaces'
@@ -55,7 +55,7 @@ function addDetails(button, item, label) {
           ? 'planes'
           : 'leaves'
   const place = titleCase(regions[0]) + (regions.length > 1 ? ' +' + (regions.length - 1) : '')
-  const category = kind === 'rock' ? 'Rock · ' + type : item.isTree ? 'Tree · ' + type : type
+  const category = group === 'Minerals' ? 'Mineral · ' + type : kind === 'rock' ? 'Rock · ' + type : item.isTree ? 'Tree · ' + type : type
   const created = dateCell('created', item.createdAt)
   const updated = dateCell('updated', item.updatedAt)
   const cells = metrics.map((key) => {

@@ -10,6 +10,8 @@ import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
 import { paintStone } from './rocks/material.js'
+import { isMineral } from './rocks/minerals/catalog.js'
+import { paintMineral } from './rocks/minerals/material.js'
 import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
@@ -62,7 +64,9 @@ export function generateMaps(input = {}, kind = 'bark') {
     p.asset === 'nature'
       ? paintNature
       : p.asset === 'rock'
-        ? paintStone
+        ? isMineral(p.species)
+          ? paintMineral
+          : paintStone
         : wood
           ? paintBark
           : isCard(p.species)

@@ -1,6 +1,6 @@
 # Rocks, stones and pebbles
 
-[Open the collection](https://samg-coder.github.io/ProcThreeTree/?collection=rocks) · [Compare all 25](https://samg-coder.github.io/ProcThreeTree/?collection=rocks&library=details&sort=height-desc) · [Try a mixed riverbank](https://samg-coder.github.io/ProcThreeTree/?collection=riverbank&view=forest&count=80&seed=734)
+[Open the collection](https://samg-coder.github.io/ProcThreeTree/?collection=rocks) · [Compare all 25](https://samg-coder.github.io/ProcThreeTree/?collection=rocks&library=details&sort=height-desc) · [100 minerals and ores](minerals.md) · [Try a mixed riverbank](https://samg-coder.github.io/ProcThreeTree/?collection=riverbank&view=forest&count=80&seed=734)
 
 ![Four columns of rock presets rendered in Three.js, listed below in row order](../images/rocks.webp)
 
@@ -16,7 +16,7 @@ The **4 m** menu next to Perspective sets the world span along the shorter viewp
 
 The new presets generate 1024 × 1024 texture maps by default. The larger maps cost about four times the pixels of the previous 512 × 512 maps. Choose 512 or 256 for lower memory use. Reopening an older recipe uses the revised generator, so the appearance may change even with the same seed.
 
-Choose **Asset type → Rocks** and select a category or tag. Boulders, stones and pebbles group assets by scene scale. The [five formations](nature.md) add cliffs, arches, cave features and scree. The family and habitat tags are artistic guides. These procedural models use no scans or photo textures.
+Choose **Asset type → Rocks & minerals** and select a category or tag. Boulders, stones and pebbles group assets by scene scale. The [five formations](nature.md) add cliffs, arches, cave features and scree. The family and habitat tags are artistic guides. These procedural models use no scans or photo textures.
 
 - **Shape** controls height in metres, width and depth relative to height, roundness, fractures, layering and porosity. Switch between natural, fractured, worn and polished finishes with the same seed to compare the results.
 - **Material** sets matrix and mineral colours, grain frequency, relief, roughness and lichen. Click a map to inspect it. The exported texture ZIP contains stone albedo, tangent-space normals, ORM and a separate height image. ORM packs occlusion, roughness and metalness into RGB.

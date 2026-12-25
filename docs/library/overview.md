@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 2,137 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 2,237 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets, 25 rocks and 100 minerals. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -41,6 +41,14 @@ Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand
 [Compare the new rock surfaces](rocks.md#surface-comparison). The original 20 rocks open at a fixed 4 m scale. Formations start framed to fit. Use the scale menu for smaller specimens or press **F** to frame one.
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
+
+## 100 minerals and ores
+
+[Open the mineral collection](https://samg-coder.github.io/ProcThreeTree/?collection=minerals) · [Models and references](minerals.md)
+
+[![One hundred procedural minerals rendered in Three.js](../images/minerals.webp)](minerals.md)
+
+Quartz clusters, geodes, gemstones, ores and native metals sit beside the rocks under **Asset type → Rocks & minerals**.
 
 ## 1,958 plant presets
 
