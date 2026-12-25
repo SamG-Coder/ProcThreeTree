@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { createHangingPlants } from '../src/hanging/index.js'
+import { climbFoot } from '../src/hanging/climb.js'
 import { createSurface } from '../src/hanging/surface.js'
 import { hangingPicture } from '../src/hanging/texture.js'
 import {
@@ -11,6 +12,7 @@ import {
   hangingStyles,
   maxHangingDabs,
   maxHangingPlants,
+  maxHangingRoots,
 } from '../src/hanging/plants.js'
 import { canvasMaterial } from './export.js'
 import { packGLB } from './scene-pack.js'
@@ -139,6 +141,7 @@ export function install(ctx) {
     serial = 0,
     running = null,
     thinned = false,
+    tool = 'hang',
     wanted = null
   const inspector = document.createElement('button')
   inspector.id = 'editHanging'
@@ -203,12 +206,17 @@ export function install(ctx) {
   }
 
   // Everything the plants can meet: props, trunks and the ground around the painted area.
-  function surroundings(area, length) {
+  function surroundings(area, roots, { length, climb, spread }) {
     const box = new T.Box3(),
       p = new T.Vector3()
     for (const [x, y, z, , , , r] of area) {
       box.expandByPoint(p.set(x - r, y - r, z - r))
       box.expandByPoint(p.set(x + r, y + r, z + r))
+    }
+    for (const [x, y, z] of roots) {
+      const wide = spread + 0.5
+      box.expandByPoint(p.set(x - wide, y - 0.2, z - wide))
+      box.expandByPoint(p.set(x + wide, y + climb, z + wide))
     }
     box.min.x -= 1.2
     box.min.z -= 1.2
@@ -301,15 +309,19 @@ export function install(ctx) {
     })()
     return running
   }
-  async function plant({ area, entity: id, options }) {
+  async function plant({ area, roots: clicked = [], entity: id, options }) {
     const turn = ++serial
     status('Growing…')
     // Let the painted area and this message appear first.
     await new Promise((done) => setTimeout(done, 20))
     let mesh
     try {
-      const { surface, height } = surroundings(area, options.length)
-      mesh = createHangingPlants({ ...options, area }, surface, height)
+      const { surface, height } = surroundings(area, clicked, options)
+      // Do not keep roots without a wall, for example a click on open ground.
+      const roots = clicked.filter((root) => climbFoot(surface, root))
+      if (roots.length < clicked.length) ctx.notify('Nothing to climb here. Click the foot of a wall, a trunk or a rock.')
+      if (!roots.length && !area.length) return
+      mesh = createHangingPlants({ ...options, area, roots }, surface, height)
       if (!mesh) return ctx.notify('No room for plants here. Paint a larger area or raise the thickness.')
       const bytes = await encode(mesh)
       if (!ctx.editable()) return
@@ -319,7 +331,7 @@ export function install(ctx) {
         bytes,
         placements: [{ position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 }],
         ...(replace && { replace }),
-        hanging: { ...options, area },
+        hanging: { ...options, area, ...(roots.length && { roots }) },
         quiet: true,
         cancelled: () => turn !== serial,
       })) ?? []
@@ -337,16 +349,17 @@ export function install(ctx) {
     }
   }
   const snapshot = () => structuredClone(settings)
-  function area() {
+  // The painted area and the roots of climbing vines, where the plants stand now.
+  function growing() {
     const entity = entityOf(current)
     const saved = prefabOf(entity)?.hanging
-    return saved ? toWorld(entity, saved.area) : null
+    return saved ? { area: toWorld(entity, saved.area), roots: toWorld(entity, saved.roots ?? []) } : null
   }
   // A new setting regrows the plants that are being edited.
   function changed() {
     draw()
-    const painted = wanted?.area ?? area()
-    if (painted) grow({ area: painted, entity: current, options: snapshot() })
+    const { area, roots } = wanted ?? growing() ?? {}
+    if (area) grow({ area, roots, entity: current, options: snapshot() })
   }
 
   // Painting ----------------------------------------------------------------------
@@ -383,7 +396,7 @@ export function install(ctx) {
   const dabOf = ({ point, normal }) => [...point.toArray(), ...normal.toArray(), radius()]
 
   function start(tool, ray) {
-    if (tool === 'hang' && !settings.plants.length) return ctx.notify('Pick at least one plant first.')
+    if (tool !== 'trim' && !settings.plants.length) return ctx.notify('Pick at least one plant first.')
     stroke = { tool, dabs: [], gone: new Map(), last: null }
     move(ray)
   }
@@ -412,7 +425,12 @@ export function install(ctx) {
   }
   function dab(found) {
     const next = dabOf(found)
-    if (stroke.tool === 'trim') return trim(next)
+    if (stroke.tool === 'trim') return trim(next, found.id)
+    // A click plants one vine. Dragging must not plant a row of them.
+    if (stroke.tool === 'climb') {
+      if (!stroke.dabs.length) stroke.dabs.push(next)
+      return dots(stroke.dabs)
+    }
     const near = (d) =>
       Math.hypot(d[0] - next[0], d[1] - next[1], d[2] - next[2]) < radius() * 0.5 &&
       d[3] * next[3] + d[4] * next[4] + d[5] * next[5] > 0.5
@@ -422,16 +440,23 @@ export function install(ctx) {
     }
   }
   // Touching a strand removes the place it grows from.
-  function trim([x, y, z, , , , r]) {
+  function trim([x, y, z, , , , r], id) {
     for (const entity of plantings()) {
       const { hanging } = prefabOf(entity)
-      if (!stroke.gone.has(entity)) stroke.gone.set(entity, { all: toWorld(entity, hanging.area), hanging })
+      if (!stroke.gone.has(entity)) stroke.gone.set(entity, { all: toWorld(entity, hanging.area), roots: toWorld(entity, hanging.roots ?? []), hanging })
       const item = stroke.gone.get(entity)
       const falls = hanging.style === 'Climb' ? 0 : hanging.length * 0.8
+      const before = (item.left ?? item.all).length
       item.left = (item.left ?? item.all).filter(([a, b, c]) => {
         const height = Math.max(b - falls, Math.min(b, y))
         return Math.hypot(a - x, height - y, c - z) > r
       })
+      // A climbing vine goes as a whole, wherever it is touched.
+      if (entity.id === id && item.roots.length && item.left.length === before) {
+        const near = item.roots.map(([a, , c]) => Math.hypot(a - x, c - z))
+        const first = near.indexOf(Math.min(...near))
+        if (near[first] < hanging.spread + 1 && !item.cut) item.cut = item.roots.splice(first, 1)
+      }
     }
     dots([...stroke.gone.values()].flatMap((item) => item.all.filter((d) => !item.left.includes(d))).slice(0, maxHangingDabs))
   }
@@ -441,32 +466,35 @@ export function install(ctx) {
     if (!done) return
     if (!commit) return dots([])
     if (done.tool === 'trim') {
-      const cut = [...done.gone].filter(([, { all, left }]) => left.length < all.length)
+      const cut = [...done.gone].filter(([, { all, left, cut }]) => cut || left.length < all.length)
       dots([])
       if (running) await running
-      const empty = cut.filter(([, { left }]) => !left.length).map(([e]) => entityOf(e.id)).filter(Boolean)
+      const empty = cut.filter(([, { left, roots }]) => !left.length && !roots.length).map(([e]) => entityOf(e.id)).filter(Boolean)
       if (empty.length) ctx.run({ entities: empty.map((e) => [e, null]) })
-      for (const [entity, { left, hanging }] of cut) {
-        if (!left.length || !entityOf(entity.id)) continue
-        const { area: _, ...options } = hanging
-        await grow({ area: left, entity: entity.id, options })
+      for (const [entity, { left, roots, hanging }] of cut) {
+        if ((!left.length && !roots.length) || !entityOf(entity.id)) continue
+        const { area: _, roots: __, ...options } = hanging
+        await grow({ area: left, roots, entity: entity.id, options })
       }
       return status()
     }
     if (!done.dabs.length) return
     // Paint close to the plants that are being edited to extend them. Elsewhere, start new ones.
-    const before = wanted?.area ?? pending ?? area()
-    const joins = !thinned && before?.some((a) => done.dabs.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1.5))
-    const full = joins && before.length + done.dabs.length > maxHangingDabs
-    const painted = joins && !full ? [...before, ...done.dabs] : done.dabs
+    const climbs = done.tool === 'climb'
+    const { area = [], roots = [] } = wanted ?? pending ?? growing() ?? {}
+    const near = climbs ? settings.spread + 1.5 : 1.5
+    const joins = !thinned && [...area, ...roots].some((a) => done.dabs.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < near))
+    const full = joins && (climbs ? roots.length >= maxHangingRoots : area.length + done.dabs.length > maxHangingDabs)
     const fresh = !joins || full
     if (fresh) {
       if (running) await running
       current = null
       thinned = false
     }
-    pending = painted
-    await grow({ area: painted, entity: current, options: snapshot(), fresh })
+    const next = fresh ? { area: [], roots: [] } : { area, roots }
+    next[climbs ? 'roots' : 'area'] = [...next[climbs ? 'roots' : 'area'], ...done.dabs]
+    pending = next
+    await grow({ ...next, entity: current, options: snapshot(), fresh })
     pending = null
   }
   let pending = null
@@ -476,6 +504,8 @@ export function install(ctx) {
   const units = {
     brush: (v) => `${v < 1 ? Math.round(v * 100) + ' cm' : v.toFixed(1) + ' m'}`,
     length: (v) => `${v.toFixed(1)} m`,
+    climb: (v) => `${v.toFixed(1)} m`,
+    spread: (v) => `${v.toFixed(1)} m`,
     density: (v) => `${Math.round(v * 100)}%`,
     size: (v) => `${Math.round(v * 100)}%`,
     flowers: (v) => (v ? `${Math.round(v * 100)}%` : 'None'),
@@ -535,6 +565,8 @@ export function install(ctx) {
     $('hangingPlants').append(card)
   }
   slider($('hangingSliders'), 'brush', 'Brush size', 0.05, 2)
+  slider($('hangingSliders'), 'climb', 'Climb height', 0.1, 12)
+  slider($('hangingSliders'), 'spread', 'Climb width', 0.1, 4)
   slider($('hangingSliders'), 'length', 'Length', 0.1, 6)
   slider($('hangingSliders'), 'density', 'Thickness', 0.05)
   slider($('hangingSliders'), 'flowers', 'Flowers', 0.05)
@@ -606,6 +638,9 @@ export function install(ctx) {
     fields.length.parentElement.hidden =
       settings.style === 'Climb' ||
       (settings.style === 'Automatic' && settings.plants.every((p) => hangingPlant.get(p.name).habit === 'climb'))
+    const climbs = tool === 'climb' || !!prefabOf(entityOf(current))?.hanging.roots?.length
+    fields.climb.parentElement.hidden = fields.spread.parentElement.hidden = !climbs
+    fields.brush.parentElement.hidden = tool === 'climb'
     style.value = settings.style
   }
   function status(text) {
@@ -617,12 +652,14 @@ export function install(ctx) {
         ? thinned
           ? 'These plants are full. Your next stroke starts new ones.'
           : 'Paint more, or change any setting. The plants grow again.'
-        : 'Pick plants, then drag over a wall, railing, ledge, tree trunk or the ground.')
+        : tool === 'climb'
+          ? 'Click the foot of a wall, a trunk or a rock. A vine climbs from there by itself.'
+          : 'Pick plants, then drag over a wall, railing, ledge, tree trunk or the ground.')
   }
   function edit(entity) {
     const saved = prefabOf(entity)?.hanging
     if (!saved) return
-    const { area: _, ...options } = structuredClone(saved)
+    const { area: _, roots: __, ...options } = structuredClone(saved)
     Object.assign(settings, options)
     current = entity.id
     for (const p of settings.plants) picture(p.name)
@@ -650,13 +687,15 @@ export function install(ctx) {
     move,
     finish,
     // Opening the tool with plants selected edits those plants.
-    open() {
+    open(next = 'hang') {
+      tool = next
       const entity = selection()
       if (entity && entity.id !== current) edit(entity)
       if (!pictured) {
         pictured = true
         for (const name of cards.keys()) setTimeout(() => picture(name))
       }
+      draw()
       status()
     },
     resize(factor) {

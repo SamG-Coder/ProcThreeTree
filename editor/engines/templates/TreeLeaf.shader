@@ -114,6 +114,7 @@ Shader "TreeGen/Scene Leaf"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             half3 Through(Light light, half3 albedo, float3 normal)
             {
@@ -136,7 +137,12 @@ Shader "TreeGen/Scene Leaf"
                 data.positionCS = i.clip;
                 data.normalWS = Facing(i, face);
                 data.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world);
+                // Surface Cache GI, from Unity 6000.6 on.
+                #if defined(_SCREEN_SPACE_IRRADIANCE) && UNITY_VERSION >= 60000600
+                data.bakedGI = SampleScreenSpaceGI(i.clip.xy);
+                #else
                 data.bakedGI = SampleSH(data.normalWS);
+                #endif
                 data.shadowCoord = TransformWorldToShadowCoord(i.world);
                 data.shadowMask = 1;
                 data.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clip);
@@ -202,6 +208,32 @@ Shader "TreeGen/Scene Leaf"
             #pragma vertex Grow
             #pragma fragment Normals
             half4 Normals(Point i, float face : VFACE) : SV_Target { Cut(i.uv); return half4(Facing(i, face), 0); }
+            ENDHLSL
+        }
+        // The colour that light picks up when it bounces off the leaves.
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode"="Meta" }
+            HLSLPROGRAM
+            #pragma vertex Flat
+            #pragma fragment Bounce
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+            struct Chart { float4 position : POSITION; float2 uv : TEXCOORD0; float2 uv1 : TEXCOORD1; float2 uv2 : TEXCOORD2; };
+            struct Texel { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; };
+            Texel Flat(Chart v)
+            {
+                Texel o;
+                o.clip = UnityMetaVertexPosition(v.position.xyz, v.uv1, v.uv2);
+                o.uv = v.uv;
+                return o;
+            }
+            half4 Bounce(Texel i) : SV_Target
+            {
+                MetaInput m = (MetaInput)0;
+                m.Albedo = (SAMPLE_TEXTURE2D(baseColorTexture, sampler_baseColorTexture, i.uv) * baseColorFactor).rgb;
+                return UnityMetaFragment(m);
+            }
             ENDHLSL
         }
     }

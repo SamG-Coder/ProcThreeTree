@@ -10,6 +10,16 @@ Paint ivy, climbers and trailing flowers onto walls, railings, ledges, tree trun
 4. Drag over the surface. The plants grow when you let go.
 5. Paint more to extend them, or change a setting to grow them again. **Erase** removes the part you drag over.
 
+## Let a vine climb by itself
+
+1. Choose **Climb** at the top of the panel and pick a plant.
+2. Click the foot of a wall, a tree trunk or a rock. You can also click the ground right beside it.
+3. Set **Climb height** and **Climb width**. The vine grows again.
+
+The vine has a woody stem that branches on its way up. It follows corners and curved surfaces and hangs free where the surface ends. Click again nearby to add another vine. It joins the group until that is full, then starts a new one. **Erase** removes the whole vine you touch.
+
+## Groups
+
 **Start new plants** leaves the current ones as they are and begins another group. To change plants later, select them and choose **Edit hanging plants…** in the Inspector.
 
 ## Plants
@@ -28,6 +38,8 @@ With more than one plant, a slider sets the share of each. Flowering plants have
 | Setting | What it does |
 | --- | --- |
 | Brush size | Radius of the painted area. **[** and **]** change it too. |
+| Climb height | How high a climbing vine grows. |
+| Climb width | How far it spreads to each side. |
 | Length | How far the strands hang. They stop above the ground. |
 | Thickness | How many strands grow. |
 | Flowers | How many flowers grow. |

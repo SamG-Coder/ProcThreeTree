@@ -3,8 +3,11 @@ const el = (id) => document.getElementById(id)
 const check = (ok, message) => { if (!ok) throw Error([message, el('hangingStatus')?.textContent, el('toast').textContent].join(' · ')) }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const until = async (fn, message) => {
-  for (let i = 0; i < 600 && !(await fn()); i++) await wait(50)
-  check(await fn(), message)
+  const end = performance.now() + 20000
+  while (!(await fn())) {
+    check(performance.now() < end, message)
+    await wait(50)
+  }
 }
 const save = async () => {
   let downloaded
@@ -63,6 +66,63 @@ window.addEventListener('load', async () => {
     pointer('pointerup', x, y)
     await until(async () => ((await planted())[0]?.hanging.area.length ?? 0) < before, 'Erase removed nothing')
 
+    // Flat ground offers nothing to climb.
+    const climb = () => document.querySelector('[data-brush="climb"]').click()
+    const click = (px, py) => {
+      pointer('pointerdown', px, py)
+      pointer('pointerup', px, py)
+    }
+    climb()
+    check(document.querySelector('[name="hanging-climb"]').parentElement.offsetHeight && !document.querySelector('[name="hanging-brush"]').parentElement.offsetHeight,
+      'Climb shows the wrong settings')
+    check(/foot of a wall/.test(el('terrainHint').textContent), 'Climb shows the wrong hint')
+    const groups = (await planted()).length
+    click(x + 120, y + 60)
+    await until(() => /Nothing to climb/.test(el('toast').textContent), 'No message on flat ground')
+    check((await planted()).length === groups, 'A vine grew on flat ground')
+
+    // A vine climbs a baobab, a second one grows beside it, and Erase takes one whole vine away.
+    key('Escape')
+    el('sceneAssetSearch').value = 'African Baobab'
+    el('sceneAssetSearch').oninput()
+    const card = () => el('scenePrefabs').querySelector('[data-species="African Baobab"]')
+    await until(card, 'No baobab in the library')
+    card().click()
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y - 60 }))
+    click(x, y - 60)
+    await until(async () => (await save()).entities.length === groups + 1, 'No baobab placed')
+    key('Escape')
+    const tree = (await save()).entities.at(-1)
+    el('sceneEntities').querySelector(`[data-entity="${tree.id}"]`).click()
+    key('f')
+    for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame)
+    key('5')
+    climb()
+    const cx = left + width / 2
+    const vines = async () => {
+      const { entities, prefabs } = await save()
+      return entities.reduce((sum, e) => sum + (prefabs.find((p) => p.id === e.prefab)?.hanging?.roots?.length ?? 0), 0)
+    }
+    // The thick trunk stands in the middle of the framed view, below the crown.
+    let cy = top + height * 0.5
+    for (; !(await vines()) && cy < top + height * 0.8; cy += 12) {
+      click(cx, cy)
+      for (let i = 0; i < 60 && !(await vines()); i++) await wait(50)
+    }
+    cy -= 12
+    check((await vines()) === 1, 'No vine on the trunk')
+    click(cx + 3, cy)
+    await until(async () => (await vines()) === 2, 'The second vine did not grow')
+    el('toast').textContent = ''
+    click(cx + 60, top + height * 0.9)
+    await until(() => /Nothing to climb/.test(el('toast').textContent), 'No message beside the vines')
+    check((await vines()) === 2, 'A click on open ground was kept as a root')
+    document.querySelector('[data-brush="trim"]').click()
+    click(cx, cy)
+    await until(async () => (await vines()) === 1, 'Erase did not take one vine')
+    el('undo').click()
+    await until(async () => (await vines()) === 2, 'Undo did not bring the vine back')
+
     key('Escape')
     check(el('hangingPanel').offsetHeight === 0, 'Escape did not close the tool')
     const project = await save()
@@ -82,7 +142,7 @@ window.addEventListener('load', async () => {
     const seed = entity && (await planted())[0].hanging.seed
     el('hangingShuffle').click()
     await until(async () => (await planted())[0].hanging.seed !== seed, 'New shape did not regrow')
-    await report('PASS Hanging plants: paint, mix, undo, erase, reopen and edit')
+    await report('PASS Hanging plants: paint, mix, climb, undo, erase, reopen and edit')
   } catch (error) {
     await report('FAIL ' + error.stack)
   }

@@ -202,6 +202,8 @@ body.sceneDesigner #brushPanel[hidden], body.sceneDesigner.scenePlaying #brushPa
 .brushHead { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink) }
 body.sceneDesigner .brushHead button { width: 24px; min-height: 24px; padding: 0; color: var(--muted) }
 body.sceneDesigner #brushPanel .brushTools { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0; padding: 0 }
+body.sceneDesigner #brushPanel [data-section=hanging] .brushTools { grid-template-columns: repeat(3, 1fr) }
+body.sceneDesigner #brushPanel [data-section=hanging] .brushTools button { justify-content: center; padding: 0 4px }
 body.sceneDesigner #brushPanel :is(.brushTools button, #layerSwatches button, .brushMain) {
   min-height: 32px; justify-content: start; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--control); color: var(--ink);
 }

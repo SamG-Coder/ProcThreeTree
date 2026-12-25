@@ -27,6 +27,15 @@ public static class TreeGenSmoke
         Debug.Log("TreeGen pipeline "+UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline+" supported "+(shader && shader.isSupported));
         if (shader) foreach (var m in ShaderUtil.GetShaderMessages(shader)) Debug.Log("TreeGen shader "+m.message+" "+m.file+" "+m.line);
         Require(shader && shader.isSupported && !ShaderUtil.ShaderHasError(shader),"Shader compile failed");
+        // -treegenGraph renders the same tree with the URP Shader Graph.
+        bool graph=Environment.GetCommandLineArgs().Contains("-treegenGraph");
+        foreach (var file in new[]{"Assets/Oak.treegen","Assets/OakNanite.treegen"})
+        {
+            var importer=(TreeGenImporter)AssetImporter.GetAtPath(file);
+            importer.shader=graph ? TreeGenShader.ShaderGraph : TreeGenShader.Standard;
+            EditorUtility.SetDirty(importer);
+            importer.SaveAndReimport();
+        }
         var tree=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Oak.treegen");
         Require(tree,"Missing .treegen");
         var go=Object.Instantiate(tree);
@@ -38,6 +47,10 @@ public static class TreeGenSmoke
         var renderer=levels[0].renderers[1];
         var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
         Require(mesh.uv3.Any(uv=>uv.x>.9f) && mesh.colors.Length==mesh.vertexCount,"Wind or tint");
+        shader=renderer.sharedMaterial.shader;
+        Debug.Log("TreeGen material shader "+shader.name);
+        foreach (var m in ShaderUtil.GetShaderMessages(shader)) Debug.Log("TreeGen shader "+m.message+" "+m.file+" "+m.line);
+        Require((shader.name!="TreeGen/Foliage")==graph && !ShaderUtil.ShaderHasError(shader),"Chosen shader");
         Require(renderer.sharedMaterial.GetTexture("_NormalMap") && renderer.sharedMaterial.GetTexture("_ORM"),"Maps");
         foreach(var ext in new[]{"obj","fbx"})
         {
@@ -129,6 +142,8 @@ public static class TreeGenSmoke
         }
         for (int i=0;i<6;i++) camera.Render();
 #endif
+        // Unity can apply a changed ambient light one frame late.
+        Frame(0,"settle");
         var still=Frame(0,"still");
         var gust=Frame(2,"gust");
         Require(!ShaderUtil.ShaderHasError(shader),"Render shader compile failed");

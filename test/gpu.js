@@ -32,6 +32,7 @@ const entry =
   (process.argv.includes('--brush') && 'test/brush-gpu.js') ||
   (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
   (process.argv.includes('--impostor-features') && 'test/impostor-features.js') ||
+  (process.argv.includes('--impostor-strips') && 'test/impostor-strips.js') ||
   (process.argv.includes('--forest-lod') && 'test/forest-lod-gpu.js') ||
   (process.argv.includes('--wind-angles') && 'test/wind-angles.js') ||
   (process.argv.includes('--forest-export') && 'test/forest-export.js') ||

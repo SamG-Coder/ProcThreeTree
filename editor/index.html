@@ -212,6 +212,8 @@
           <div class="inspectorHeading"><h3>Game engine exports</h3></div>
           <label class="cutoutSetting">Always export leaves at 100% (MASK)<input id="forceCutout" type="checkbox" role="switch" /></label>
           <p>Applies to GLB, glTF and engine plugins. Leaves at 100% use alpha cutout for depth and shadows. Lower values use BLEND in glTF.</p>
+          <label class="cutoutSetting">Unity shader<select id="unityShader"><option value="standard">Standard</option><option value="graph">Shader Graph</option></select></label>
+          <p>Standard works in Built-in, URP and HDRP projects. Shader Graph is for URP and opens in Unity’s graph editor. You can switch each tree in Unity later.</p>
           <button id="forest" type="button">@Trees Legacy Terrain @ChevronRight</button>
           <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
         </div>
@@ -576,7 +578,7 @@
             </div>
           </div>
           <div data-section="hanging">
-            <div class="brushTools"><button data-brush="hang">@Leaf Paint</button><button data-brush="trim">@Eraser Erase</button></div>
+            <div class="brushTools"><button data-brush="hang">@Leaf Paint</button><button data-brush="climb" title="Click the foot of a wall, a trunk or a rock. A vine climbs from there by itself.">@Sprout Climb</button><button data-brush="trim">@Eraser Erase</button></div>
             <div id="hangingPanel"></div>
           </div>
           <div id="brushCommon">

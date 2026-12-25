@@ -9,7 +9,7 @@
 
 CBUFFER_START(UnityPerMaterial)
     float4 _Motion, _Shape, _Underside;
-    float _Leaf, _Opacity, _Transmission, _GraphUnlit;
+    float _Leaf, _Opacity, _Transmission, _GraphUnlit, _Cutoff;
 CBUFFER_END
 #include "TreeGenWind.hlsl"
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);

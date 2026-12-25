@@ -220,6 +220,26 @@ wind.update(elapsedSeconds, 0.5)
 
 The function returns one mesh, or `null` when nothing fits in the area. `plants.stats` holds the leaf, flower and triangle counts. Other options are `density`, `size`, `flowers`, `uneven` and `style`. `hangingPlants`, `hangingStyles`, `hangingDefaults` and `hangingLimits` list the choices and ranges. Call `plants.dispose()` when you remove the mesh.
 
+### Climbing vines
+
+Give `roots` instead of `area` and a vine climbs from each point by itself, with a woody stem. You can pass both.
+
+```js
+const vine = createHangingPlants(
+  {
+    plants: [{ name: 'English Ivy' }],
+    // Position, surface normal and radius in metres. Up to 24 roots.
+    roots: [[0, 0, 0.2, 0, 0, 1, 0.2]],
+    climb: 3,
+    spread: 1.2,
+    seed: 7,
+  },
+  surface,
+)
+```
+
+`climb` is the height in metres, from 0.5 to 15. `spread` is how far the vine reaches to each side, from 0.3 to 6. A root on the ground looks for a wall, trunk or rock within 0.8 m.
+
 ## Rendering many trees
 
 Bake on a loading screen or export in the editor. To skip mesh generation at runtime, extract the impostor ZIP into a served directory. Cache the result by recipe and bake settings. Each instance needs a 64-byte transform on the GPU in addition to shared geometry, textures and driver overhead.
@@ -252,6 +272,8 @@ Use uniform positive scale, rotation and translation. Split large forests into s
 ### Directional shadows and fading
 
 Use `createImpostor(atlas, { receiveShadow: true })` to sample directional shadows at the reconstructed surface. Enable the renderer shadow map and set the light to cast shadows. Call `mesh.setFade(0.5)` for half coverage using a 4 × 4 ordered pattern shared by the colour and shadow passes. A value of 1 restores full coverage. Set `impostorReceiveShadow: true` on a WebGL forest for its distant trees.
+
+The card fits the plant's outline to save empty pixels. `strips` sets how many stacked strips it uses: 8 by default for one tree, 1 with `matrices`, and 0 for a plain square.
 
 ### Optional BC3 compression
 

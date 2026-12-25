@@ -273,9 +273,9 @@ export function brushes({
   const titles = { shape: 'Shape the land', ground: 'Paint the ground', grass: 'Grass', trees: 'Plant trees', hanging: 'Hanging plants' }
   const starts = { shape: 'raise', ground: 'paint', grass: 'grass', trees: 'plant', hanging: 'hang' }
   const modeOf = (brush) =>
-    ({ paint: 'ground', grass: 'grass', mow: 'grass', plant: 'trees', erase: 'trees', hang: 'hanging', trim: 'hanging' })[brush] ?? 'shape'
+    ({ paint: 'ground', grass: 'grass', mow: 'grass', plant: 'trees', erase: 'trees', hang: 'hanging', climb: 'hanging', trim: 'hanging' })[brush] ?? 'shape'
   let mode
-  const onSurface = () => tool === 'hang' || tool === 'trim'
+  const onSurface = () => tool === 'hang' || tool === 'climb' || tool === 'trim'
   function show(next) {
     mode = next
     panel.hidden = !mode
@@ -306,11 +306,12 @@ export function brushes({
     if (onSurface()) hanging().hide()
     tool = next
     if (tool) show(modeOf(tool))
-    if (onSurface()) hanging().open()
+    if (onSurface()) hanging().open(tool)
     $('grassTools').hidden = tool === 'mow'
     $('terrainStrength').parentElement.hidden = tool === 'grass' || tool === 'mow'
     $('terrainFalloff').parentElement.hidden = tool === 'mow'
     $('terrainHint').textContent = !tool ? 'Choose a brush, then drag on the ground.' :
+      tool === 'climb' ? 'Click the foot of a wall, a trunk or a rock. A vine climbs from there by itself.' :
       `Drag to ${{raise:'raise the ground',lower:'lower the ground',smooth:'smooth',flatten:'flatten',noise:'add bumps',stamp:'stamp',thermal:'crumble slopes',hydraulic:'wear with rain',paint:'paint the ground',grass:'paint grass',mow:'erase grass',plant:'plant trees',erase:'remove trees',hang:'grow plants on any surface',trim:'remove hanging plants'}[tool]} · [ and ] change the size · Right-drag to look around · Esc to finish`
     for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
     for (const [control, mode] of [

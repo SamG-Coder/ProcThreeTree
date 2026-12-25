@@ -3,7 +3,7 @@ import { createMeshLOD, createTreeColliders, planTreeLODs } from '../src/index.j
 import { isRigid } from '../src/nature/catalog.js'
 import { woodParts } from '../src/wood-parts.js'
 import { visibleGeometry } from './model-export.js'
-import { exportCutout } from './preferences.js'
+import { exportCutout, unityShader } from './preferences.js'
 
 function join(chunks) {
   const out = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.byteLength, 0))
@@ -96,6 +96,7 @@ export function enginePack(tree, options = {}, wind = {}) {
     }
   }
   const rigid = isRigid(tree.recipe)
+  const shader = options.unityShader ?? unityShader()
   const header = {
     recipe: cutout ? { ...tree.recipe, leafOpacity: 1 } : tree.recipe,
     nanite,
@@ -105,6 +106,8 @@ export function enginePack(tree, options = {}, wind = {}) {
     capsules: createTreeColliders(tree, options.collision ?? 'none')?.capsules ?? [],
     materials,
     levels,
+    // Only the Unity plugin reads this. Without it, trees use the standard shader.
+    ...(shader === 'graph' && { unity: { shader } }),
   }
   return pack('TGE1', header, chunks)
 }

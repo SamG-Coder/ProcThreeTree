@@ -46,6 +46,8 @@ window.addEventListener('load', async () => {
   el('pineOpacity').oninput()
   check(el('pineMode').value === 'BLEND', 'Pine blend preview')
   el('forceCutout').click()
+  check(el('unityShader').value === 'standard', 'Default Unity shader')
+  el('unityShader').value = 'graph'
   el('preferencesForm').requestSubmit()
   check(
     !el('preferences').open && JSON.parse(localStorage.getItem('treegen-foliage-v1')).pine === 60,
@@ -53,6 +55,7 @@ window.addEventListener('load', async () => {
   )
   el('openSettings').click()
   check(el('forceCutout').checked && el('treeOpacity').value === '100', 'Independent export settings')
+  check(el('unityShader').value === 'graph', 'Stored Unity shader')
   el('restorePreferences').click()
   el('preferencesForm').requestSubmit()
   check(el('stats').innerText.includes('leaves'), 'Missing mesh ' + el('toast').innerText)
@@ -639,6 +642,8 @@ window.addEventListener('load', async () => {
   check(JSON.parse(await blob.text()).habit === 'winter', 'Reversible growth form')
   el('openSettings').click()
   el('treeOpacity').value = 60
+  check(el('unityShader').value === 'standard', 'Restored Unity shader')
+  el('unityShader').value = 'graph'
   el('forceCutout').click()
   el('preferencesForm').requestSubmit()
   el('reset').click()
@@ -654,6 +659,7 @@ window.addEventListener('load', async () => {
     pack.recipe.leafOpacity === 1 && pack.materials.find((m) => m.name === 'leaf').opacity === 1,
     'Plugin export override',
   )
+  check(pack.unity.shader === 'graph', 'Unity shader choice')
   el('save').click()
   check(JSON.parse(await blob.text()).leafOpacity === 0.6, 'Export override changed the source recipe')
   await report('result', 'PASS editor ' + JSON.stringify({ layout, timing, requests }))

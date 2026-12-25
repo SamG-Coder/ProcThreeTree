@@ -100,6 +100,7 @@ Shader "TreeGen/Scene Grass"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             half4 Lit(Point i) : SV_Target
             {
                 float rise = i.color.a;
@@ -120,7 +121,12 @@ Shader "TreeGen/Scene Grass"
                 data.positionCS = i.clip;
                 data.normalWS = Facing(i);
                 data.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world);
+                // Surface Cache GI, from Unity 6000.6 on.
+                #if defined(_SCREEN_SPACE_IRRADIANCE) && UNITY_VERSION >= 60000600
+                data.bakedGI = SampleScreenSpaceGI(i.clip.xy);
+                #else
                 data.bakedGI = SampleSH(data.normalWS);
+                #endif
                 data.shadowCoord = TransformWorldToShadowCoord(i.world);
                 data.shadowMask = 1;
                 // No ambient occlusion keyword: it reads a dense field of cards as one dark hole.
