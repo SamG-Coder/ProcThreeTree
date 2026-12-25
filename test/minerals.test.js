@@ -129,3 +129,28 @@ test('every seed grows another specimen of the same mineral', () => {
     assert.ok(build(1).equals(shapes[0]), name)
   }
 })
+
+test('a kept material follows edits and changes of mineral', () => {
+  const rock = createRock({ species: 'Granite Boulder', resolution: 128 })
+  const { material } = rock.children[0]
+  const shader = {
+    uniforms: {},
+    vertexShader: '',
+    fragmentShader: '#include <lights_pars_begin>\n#include <aomap_fragment>',
+  }
+  material.onBeforeCompile(shader)
+  const values = () =>
+    ['mineralClarity', 'mineralPages', 'mineralFacets'].map((k) => shader.uniforms[k].value)
+  assert.deepEqual(values(), [0, 0, 0])
+  const { version } = material
+  const stone = material.customProgramCacheKey()
+  rock.syncRecipe(rules({ species: 'Emerald', clarity: 0.9 }))
+  assert.ok(material.version > version, 'The rock shader stays on a mineral')
+  assert.notEqual(material.customProgramCacheKey(), stone)
+  assert.deepEqual(values(), [0.9, 1, 1])
+  rock.syncRecipe(rules({ species: 'Emerald', clarity: 0.2 }))
+  assert.deepEqual(values(), [0.2, 1, 1])
+  rock.syncRecipe(rules({ species: 'Rose Quartz' }))
+  assert.deepEqual(values().slice(1), [0, 0])
+  rock.dispose()
+})

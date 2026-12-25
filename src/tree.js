@@ -7,7 +7,7 @@ import { isRigid } from './nature/catalog.js'
 import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
 import { isMineral } from './rocks/minerals/catalog.js'
-import { mineralShader } from './rocks/minerals/shader.js'
+import { mineralShader, mineralUniforms } from './rocks/minerals/shader.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
 import { isTreeMesh, meshAtlas, plantKind, usesBranchCards } from './plants/catalog.js'
@@ -244,7 +244,8 @@ export class ThreeJSTreeGen extends T.Group {
             '#include <opaque_fragment>',
             'if(graphUnlit>0.5) outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>',
           )
-        if (isMineral(p.species)) mineralShader(shader, p)
+        if (p.asset === 'rock') mineralUniforms(shader, p)
+        if (isMineral(p.species)) mineralShader(shader)
         if (p.asset === 'rock') return
         if (panel) {
           shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
@@ -306,6 +307,7 @@ export class ThreeJSTreeGen extends T.Group {
       for (const pass of [bark.material, bark.customDepthMaterial, bark.customDistanceMaterial])
         if (pass) pass.needsUpdate = true
     }
+    if (isMineral(this.recipe.species) !== isMineral(recipe.species)) this.children[0].material.needsUpdate = true
     const effective = growthParameters(recipe)
     for (const [target, source] of [
       [this.recipe, recipe],

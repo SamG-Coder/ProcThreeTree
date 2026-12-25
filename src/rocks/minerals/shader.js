@@ -55,14 +55,23 @@ const light = /* glsl */ `
   reflectedLight.indirectDiffuse *= 1. - .5 * mGem;
   reflectedLight.indirectDiffuse += mGem * mShade * RECIPROCAL_PI * (mBody * mineralSky(mOut, mix(.7, .12, mineralFacets)) * 2.4 + diffuseColor.rgb * mineralSky(-mLook, .8) * mThin * .9);
 }`
-export function mineralShader(shader, p) {
-  const look = mineralLooks[p.species]
-  const whole = look.layout === 'solid' || look.layout === 'botryoid'
-  const rounded = look.layout === 'balls' || look.layout === 'nodule' || look.form === 'puff'
-  shader.uniforms.mineralClarity = { value: p.clarity }
-  shader.uniforms.mineralPages = { value: whole ? 0 : 1 }
+// The Studio keeps one material while the recipe changes, even to another
+// mineral, so read the settings live. Rocks get the same uniforms unused.
+export function mineralUniforms(shader, p) {
+  const live = (read) => ({
+    get value() {
+      const look = mineralLooks[p.species]
+      return look ? read(look) : 0
+    },
+  })
+  const whole = (look) => look.layout === 'solid' || look.layout === 'botryoid'
+  const rounded = (look) => look.layout === 'balls' || look.layout === 'nodule' || look.form === 'puff'
+  shader.uniforms.mineralClarity = live(() => p.clarity)
+  shader.uniforms.mineralPages = live((look) => (whole(look) ? 0 : 1))
   // Rounded and sawn stones glow evenly. Only true crystals show inner facets.
-  shader.uniforms.mineralFacets = { value: whole || rounded ? 0 : 1 }
+  shader.uniforms.mineralFacets = live((look) => (whole(look) || rounded(look) ? 0 : 1))
+}
+export function mineralShader(shader) {
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + surround)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + light)
