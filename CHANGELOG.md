@@ -1,3 +1,43 @@
+# TreeGen Studio 2.27.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.27.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.27.0/TreeGen-Engines.zip) · [Unity guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.27.0/docs/engines/unity.md)
+
+## Vines that climb
+
+The Scene Designer's hanging plants have a new **Climb** tool. Click the foot of a wall, a tree trunk or a rock, and a vine grows up it.
+
+- It has a woody stem that branches on its way up. It follows corners and curves, and hangs free where the surface ends.
+- **Climb height** goes up to 15 m, and **Climb width** sets how far it spreads.
+- **Erase** removes the whole vine you touch.
+
+[Guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.27.0/docs/scenes/hanging-plants.md#let-a-vine-climb-by-itself)
+
+## A Shader Graph for Unity
+
+- **Choose your shader:** the standard shader for Built-in, URP and HDRP stays the default. URP projects can use a Shader Graph that opens in Unity's graph editor. Set it under **Export → Settings → Unity shader**, or for each tree in Unity's Inspector.
+- **Bounce light:** both shaders support Unity's Surface Cache GI in URP, and so do scenes exported to Unity.
+- **Motion vectors and normals:** URP effects such as temporal anti-aliasing now follow leaves in the wind.
+
+[Unity guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.27.0/docs/engines/unity.md#choose-a-shader)
+
+## Faster impostors in Three.js
+
+Impostor cards now follow the outline of the plant, so the graphics card skips most of the empty space around it. In a test with 2,500 trees on an RTX 5080, they took 12–24% less GPU time and looked the same. Atlases you exported earlier get this too. [How it works](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.27.0/docs/guides/impostors.md#cards-that-fit-the-plant)
+
+## For developers
+
+- `createHangingPlants` takes `roots`, `climb` and `spread` for climbing vines.
+- `createImpostor` takes `strips`. Set it to 0 for the old square card.
+- After changing the Unity graph, edit `scripts/unity-graph.js` and run `npm run build:unity`.
+
+## Good to know
+
+- The Unity plugin was tested with Unity 6000.6.7f1. Older Unity 6 versions are untested.
+- Trees you already imported into Unity import again once and keep the standard shader.
+- Thanks to larssteenhoff, ZiadJ and ofdrykkja for the ideas.
+
+[Changes since 2.26.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.26.0...v2.27.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.27.0/SHA256SUMS)
+
 # TreeGen Studio 2.26.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.26.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.26.0/TreeGen-Engines.zip) · [All 100 minerals](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.26.0/docs/library/minerals.md)
