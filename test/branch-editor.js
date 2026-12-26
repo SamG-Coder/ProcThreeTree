@@ -223,6 +223,59 @@ try {
   assert.equal((await sketch()).branches.at(-1).width, 1.25)
   await button('#pencilDone')
 
+  // Trace a reference picture: a tall red bar on white, off centre.
+  await p.goto(base + '&view=draw&ground')
+  await p.locator('#pencilBar').waitFor()
+  await wait()
+  const picture = Buffer.from(
+    await p.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 300, height: 400 })
+      const g = c.getContext('2d')
+      g.fillStyle = '#fff'
+      g.fillRect(0, 0, 300, 400)
+      g.fillStyle = '#c00'
+      g.fillRect(190, 40, 20, 320)
+      return c.toDataURL().split(',')[1]
+    }),
+    'base64',
+  )
+  await p
+    .locator('#referenceFile')
+    .setInputFiles({ name: 'bar.png', mimeType: 'image/png', buffer: picture })
+  const image = p.locator('#referenceLayer img')
+  await image.first().waitFor()
+  await p.waitForTimeout(500)
+  const bar = await image.first().boundingBox()
+  const canvas = await p.locator('#viewport').boundingBox()
+  // The foot of the drawn subject, not the middle of the file, stands on the ground marker.
+  const foot = [
+    (bar.x + (bar.width * 200) / 300 - canvas.x) / canvas.width,
+    (bar.y + (bar.height * 360) / 400 - canvas.y) / canvas.height,
+  ]
+  assert.ok(Math.abs(foot[0] - 0.5) < 0.02, 'Reference is off centre: ' + foot)
+  await stroke(foot, [foot[0], foot[1] - 0.25], [foot[0], foot[1] - 0.5])
+  assert.ok((await sketch()).trunk)
+  await shot('reference')
+  const referenced = await download('save')
+  assert.match(JSON.parse(referenced).reference.front.image, /^data:image\/webp;base64,/)
+  assert.ok(!JSON.stringify(await call('project')).includes('data:image'))
+  await click('#referenceMove')
+  await press('Escape')
+  assert.equal(await p.locator('#referenceMove').getAttribute('aria-pressed'), 'false')
+  assert.ok(await p.locator('#pencilBar').isVisible())
+  await click('#referenceRemove')
+  assert.equal(await image.count(), 0)
+  await button('#pencilDone')
+  await p
+    .locator('#file')
+    .setInputFiles({ name: 'traced.json', mimeType: 'application/json', buffer: referenced })
+  await p.waitForTimeout(500)
+  await wait()
+  await button('#editDrawing')
+  assert.equal(await image.count(), 1)
+  await button('#pencilDone')
+  assert.ok(!(await p.locator('#referenceLayer').isVisible()))
+
   await p.setViewportSize({ width: 390, height: 844 })
   await p.goto(base + '&view=draw&ground')
   await p.locator('#pencilBar').waitFor()

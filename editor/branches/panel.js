@@ -70,7 +70,7 @@ export function branchPanel(actions) {
     $('pencilUndo').disabled = !blank && $('undo').disabled
     $('pencilRedo').disabled = blank || $('redo').disabled
   }
-  function sync({ blank, wood, shape, brush, preset, sketch, id, species, height }) {
+  function sync({ blank, wood, shape, brush, preset, sketch, id, species, height, moving }) {
     const drawn = !!sketch.trunk,
       selected = id == null ? null : id === 0 ? sketch.trunk : sketch.branches.find((b) => b.id === id)
     $('pencilSpecies').textContent =
@@ -85,13 +85,15 @@ export function branchPanel(actions) {
       : shape
         ? 'Drag the curve to bend it or pull its tip. Move a branch by dragging its white base onto another stem. Scroll while dragging to change depth.'
         : 'Click wood to sprout a branch or drag to draw. Drag empty space to orbit. Scroll during a stroke to change depth.'
-    $('pencilHint').textContent = blank
-      ? 'Drag up from the ground to draw a trunk'
-      : shape
-        ? 'Pull a bend or tip · scroll for depth'
-        : wood
-          ? 'Wood only · X to show foliage'
-          : 'Click to sprout · drag to draw'
+    $('pencilHint').textContent = moving
+      ? 'Drag the picture · scroll to resize'
+      : blank
+        ? 'Drag up from the ground to draw a trunk'
+        : shape
+          ? 'Pull a bend or tip · scroll for depth'
+          : wood
+            ? 'Wood only · X to show foliage'
+            : 'Click to sprout · drag to draw'
     for (const [tool, on] of [
       ['Wood', wood],
       ['Draw', !shape],

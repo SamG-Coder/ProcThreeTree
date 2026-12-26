@@ -1,7 +1,7 @@
 const report = (name, body) => fetch('/' + name, { method: 'POST', body })
 window.onerror = (message, url, line, col, error) =>
   report('result', 'FAIL ' + message + ' ' + error?.stack)
-window.onunhandledrejection = (e) => report('result', 'FAIL ' + String(e.reason))
+window.onunhandledrejection = (e) => report('result', 'FAIL ' + String(e.reason?.stack ?? e.reason))
 console.error = (...args) => report('result', 'FAIL ' + args.join(' '))
 const requests = []
 const send = Worker.prototype.postMessage
@@ -279,8 +279,17 @@ window.addEventListener('load', async () => {
   const heightSwitch = document.querySelector('input[aria-label="LOD 1 screen height"]')
   heightSwitch.value = '76'
   heightSwitch.onchange()
+  const share = document.querySelector('input[aria-label="LOD 1 triangles"]')
+  share.value = '50'
+  share.onchange()
+  const triangles = () =>
+    [...document.querySelectorAll('.levels > div')]
+      .slice(1, 3)
+      .map((row) => +row.children[1].textContent.replace(/\D/g, ''))
+  check(Math.abs(triangles()[1] / triangles()[0] - 0.5) < 0.03, 'Level detail not applied')
   el('save').click()
   const saved = JSON.parse(await blob.text())
+  check(saved.lod.details[1] === 50, 'Level detail not saved')
   check(saved.lod.thresholds[0] === 76 && saved.lod.count === 4, 'Custom switch not saved')
   el('balance').click()
   check(el('balance').getAttribute('aria-pressed') === 'true', 'Auto balance inactive')

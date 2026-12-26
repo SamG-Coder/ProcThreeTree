@@ -21,7 +21,7 @@ Studio registers with [the browser's WebMCP API](https://developer.chrome.com/do
 | `treegen_set_shader` | Apply a preset or graph, patch node inputs and parameters, change output settings or clear the style. |
 | `treegen_growth` | Simulate age, water, soil, sunlight, terrain, fertility and prevailing wind. |
 | `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. Optional `flutterHz` sets a primary rate from 0 to 12 Hz. |
-| `treegen_lod` | Set the LOD profile, level count, collision type and bundle format. |
+| `treegen_lod` | Set the LOD profile, level count, triangles per level, collision type and bundle format. |
 | `treegen_impostor` | Choose a capture method, grid, tile size, sampling, parallax and lighting. Waits for the bake. |
 | `treegen_preview` | Show the mesh or impostor. Return to the mesh before starting a new design. |
 | `treegen_history` | Undo or redo one model change. |

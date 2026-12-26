@@ -1,4 +1,4 @@
-import { projectURL, readProject } from './projects.js'
+import { projectURL, readProject, withoutReference } from './projects.js'
 import { rememberPaint, recoverPaint, forgetPaint } from './scene-recovery.js'
 import { svg } from './icons.js'
 import './recovery.css'
@@ -32,23 +32,38 @@ export function projectsPanel({ snapshot, open, notify, pause, canRemember = () 
       localStorage.setItem(key, JSON.stringify(records))
       available = true
       for (const item of previous)
-        if (item.paintId && !records.some((r) => r.paintId === item.paintId))
-          forgetPaint(item.paintId).catch(() => {})
+        for (const key of ['paintId', 'referenceId'])
+          if (item[key] && !records.some((r) => r[key] === item[key])) forgetPaint(item[key]).catch(() => {})
     } catch {
       available = false
     }
   }
-  const revisions = new Map()
+  const revisions = new Map(),
+    pictures = new Map()
   async function remember() {
     if (!canRemember()) return
     // Save completed recipes only. Do not replace a previous session's work
     // when a new tab opens on the default oak.
-    const project = snapshot()
-    if (!project || project.kind === 'treegen-scene') return
+    const whole = snapshot()
+    if (!whole || whole.kind === 'treegen-scene') return
+    const project = withoutReference(whole)
     const id = session + ':' + (project.species ?? 'forest')
     const current = (revisions.get(id) ?? 0) + 1
     revisions.set(id, current)
     const entry = { id, time: Date.now(), project }
+    if (whole.reference) {
+      // The picture shares the browser store of the paint sheets. A recipe
+      // stays recoverable when that store is unavailable.
+      const referenceId = 'reference:' + id
+      try {
+        if (pictures.get(id) !== whole.reference) await rememberPaint(referenceId, whole.reference)
+        pictures.set(id, whole.reference)
+        entry.referenceId = referenceId
+      } catch {
+        // Keep the recipe alone.
+      }
+      if (revisions.get(id) !== current) return
+    }
     if (project.paint) {
       const { paint, ...metadata } = project
       const paintId = id + ':' + current
@@ -94,10 +109,13 @@ export function projectsPanel({ snapshot, open, notify, pause, canRemember = () 
       restore.onclick = async () => {
         dialog.close()
         try {
-          if (!item.paintId) return await open(project)
+          const reference = item.referenceId
+            ? await recoverPaint(item.referenceId).catch(() => undefined)
+            : undefined
+          if (!item.paintId) return await open(reference ? { ...project, reference } : project)
           const paint = await recoverPaint(item.paintId)
           if (!paint) throw Error('Paint layers unavailable. Open the saved JSON instead.')
-          await open(readProject({ ...item.project, paint }))
+          await open(readProject({ ...item.project, paint, reference }))
         } catch (error) {
           notify(error.message)
         }

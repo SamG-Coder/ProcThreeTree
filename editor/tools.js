@@ -298,6 +298,13 @@ export function studioTools({
         count: number(1, 6, 'integer'),
         collision: choice(['none', 'trunk', 'branches']),
         format: choice(['glb', 'glb-scenes', 'gltf', 'obj']),
+        details: {
+          type: 'array',
+          maxItems: 6,
+          description:
+            'Triangles per mesh level as descending percentages of the full model, 100 to 0.1. Use null for automatic.',
+          items: { type: ['number', 'null'] },
+        },
       },
       run: lod,
     },

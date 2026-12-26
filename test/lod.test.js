@@ -134,6 +134,25 @@ test('automatic and custom screen thresholds support camera zoom, scale and hyst
   assert.equal(tree.visible, true)
   tree.dispose()
 })
+test('mesh levels hit the requested share of triangles', () => {
+  for (const species of ['English Oak', 'Scots Pine', 'Blue Spruce']) {
+    const tree = createTree({ species, resolution: 128 })
+    const auto = planTreeLODs(tree, { count: 3 })
+    assert.equal(auto.details, undefined)
+    const plan = planTreeLODs(tree, { count: 4, details: [null, 50, null, 5] })
+    const share = plan.levels.slice(0, 4).map((l) => (100 * l.triangles) / tree.stats.triangles)
+    assert.equal(share[0], 100)
+    assert.ok(Math.abs(share[1] - 50) < 2, species + ' ' + share[1])
+    assert.ok(share[2] < share[1] && share[2] > share[3], species + ' ' + share)
+    assert.ok(Math.abs(share[3] - 5) < 0.5, species + ' ' + share[3])
+    const mesh = createMeshLOD(tree, plan.levels[1].factor)
+    assert.equal(mesh.stats.triangles, plan.levels[1].triangles)
+    mesh.dispose()
+    for (const details of [[50, 60], [50, 50], [101], [0], ['50'], [90, 80, 70, 60]])
+      assert.throws(() => planTreeLODs(tree, { count: 3, details }))
+    tree.dispose()
+  }
+})
 test('one-view billboards and horizon rings have distinct layouts', () => {
   assert.equal(atlasInfo({ system: 'billboard', tile: 64 }).bytes, 32768)
   assert.deepEqual(captureDirection(0, 0, 1).toArray(), [0, 0, 1])

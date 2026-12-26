@@ -6,6 +6,7 @@ import { presetHeight, rules } from '../src/rules.js'
 import { resolveSpecies } from '../src/plants/names.js'
 import { validateLODOptions } from '../src/lod.js'
 import { readScene } from './scene-document.js'
+import { cleanReference } from './branches/reference-data.js'
 import { loadPaint } from './paint/sheets.js'
 
 export const defaults = Object.freeze({
@@ -18,8 +19,19 @@ export const defaults = Object.freeze({
   collision: 'trunk',
 })
 
-export function plantProject(recipe, lod) {
-  return { kind: 'treegen-plant', version: 1, ...recipe, ...(lod && { lod }) }
+export function plantProject(recipe, lod, reference) {
+  return {
+    kind: 'treegen-plant',
+    version: 1,
+    ...recipe,
+    ...(lod && { lod }),
+    ...(reference && { reference }),
+  }
+}
+
+// Reference pictures belong to a saved file. Keep them out of links and lists.
+export function withoutReference({ reference, ...project }) {
+  return project
 }
 
 function object(input) {
@@ -30,7 +42,7 @@ function readLOD(data = {}) {
   if (!object(data)) throw Error('Invalid LOD settings.')
   const lod = { ...defaults }
   for (const key of Object.keys(defaults)) if (Object.hasOwn(data, key)) lod[key] = data[key]
-  if (data.thresholds !== undefined) lod.thresholds = data.thresholds
+  for (const key of ['thresholds', 'details']) if (data[key] !== undefined) lod[key] = data[key]
   validateLODOptions(lod)
   impostorSettings(lod)
   if (
@@ -107,19 +119,20 @@ export function readProject(input) {
     recipe.height !== presetHeight(recipe.species)
   )
     recipe.heightMode = 'legacy'
-  return plantProject(recipe, readLOD(input.lod))
+  return plantProject(recipe, readLOD(input.lod), cleanReference(input.reference))
 }
 
 // Editable strokes can exceed the link budget in indented JSON.
-// Geometry-only support meshes can contribute 1.44 MB of packed data.
-export const maxProjectFileSize = 3 * 1024 * 1024
+// Geometry-only support meshes can contribute 1.44 MB of packed data, and two
+// reference pictures up to 0.9 MB each.
+export const maxProjectFileSize = 5 * 1024 * 1024
 export const maxProjectSize = 65536
 export function projectURL(project, optional = false) {
   const base =
     location.protocol === 'file:'
       ? 'https://samg-coder.github.io/ProcThreeTree/'
       : location.origin + location.pathname
-  const data = new TextEncoder().encode(JSON.stringify(project))
+  const data = new TextEncoder().encode(JSON.stringify(withoutReference(project)))
   if (optional && data.length > maxProjectSize) return null
   if (data.length > maxProjectSize) throw Error('Project too large for a link. Save JSON instead.')
   return (

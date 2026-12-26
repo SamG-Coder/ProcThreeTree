@@ -1,4 +1,5 @@
 import {
+  ImagePlus, FlipVertical2,
   SprayCan, Blend, Pipette, Fingerprint,
   createElement,
   Hand, Move, Scaling, Copy, Magnet, Globe, Folder, PanelBottom, SquareDashedMousePointer,
@@ -118,6 +119,7 @@ import {
   PersonStanding,
 } from 'lucide'
 const icons = {
+  ImagePlus, FlipVertical2,
   SprayCan, Blend, Pipette, Fingerprint,
   Hand, Move, Scaling, Copy, Magnet, Globe, Folder, PanelBottom, SquareDashedMousePointer,
   PencilLine,

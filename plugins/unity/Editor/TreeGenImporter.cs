@@ -16,11 +16,13 @@ namespace TreeGen
         [InspectorName("Shader Graph (URP)")] ShaderGraph
     }
 
-    [ScriptedImporter(8, "treegen")]
+    [ScriptedImporter(9, "treegen")]
     public sealed class TreeGenImporter : ScriptedImporter
     {
         [Tooltip("From file uses the choice made in TreeGen Studio.")]
         public TreeGenShader shader = TreeGenShader.FromFile;
+        [Tooltip("Screen height in percent at which each level hands over to the next. Empty uses the file.")]
+        public float[] switches = Array.Empty<float>();
 
 #pragma warning disable 0649
         [Serializable] class Header
@@ -196,6 +198,13 @@ namespace TreeGen
                 }
                 lods[k]=new LOD(k+1<lods.Length ? h.levels[k+1].below : 0,renderers);
             }
+            // Unity refuses levels that are not in falling order.
+            for(int k=0;k+1<lods.Length && k<switches.Length;k++)
+                lods[k].screenRelativeTransitionHeight=
+                    Mathf.Min(Mathf.Clamp(switches[k],.1f,100)/100,k>0 ? lods[k-1].screenRelativeTransitionHeight*.99f : 1);
+            for(int k=1;k+1<lods.Length;k++)
+                lods[k].screenRelativeTransitionHeight=
+                    Mathf.Min(lods[k].screenRelativeTransitionHeight,lods[k-1].screenRelativeTransitionHeight*.99f);
             Check(r.BaseStream.Position==r.BaseStream.Length);
             var group=root.AddComponent<LODGroup>();
             group.SetLODs(lods);

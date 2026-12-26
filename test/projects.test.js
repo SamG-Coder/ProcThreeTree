@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTree, createMeshLOD, createTreeColliders, rules, forestDefaults } from '../src/index.js'
-import { defaults, readProject, projectURL, linkedProject } from '../editor/projects.js'
+import { defaults, plantProject, readProject, projectURL, linkedProject } from '../editor/projects.js'
 
 test('migrate old plant recipes and share a complete UTF-8 recipe offline', (t) => {
   globalThis.location = { protocol: 'file:' }
@@ -36,6 +36,36 @@ test('reject damaged files before replacing an open project', () => {
     assert.throws(() => readProject({ ...recipe, ...bad }))
   }
   assert.throws(() => linkedProject('#project=' + 'a'.repeat(95000)))
+})
+test('a project keeps its reference pictures and level detail, a link leaves pictures out', (t) => {
+  globalThis.location = { protocol: 'file:' }
+  t.after(() => delete globalThis.location)
+  const front = {
+    image: 'data:image/webp;base64,UklGRg==',
+    aspect: 0.8,
+    x: -0.1,
+    y: 0.02,
+    size: 1.2,
+    flip: true,
+  }
+  const reference = { opacity: 0.4, above: true, front }
+  const lod = { ...defaults, details: [null, 50, 8] }
+  const project = readProject(JSON.parse(JSON.stringify(plantProject(rules(), lod, reference))))
+  assert.deepEqual(project.reference, reference)
+  assert.deepEqual(project.lod.details, [null, 50, 8])
+  assert.ok(!('reference' in rules(project)))
+  const shared = linkedProject(new URL(projectURL(project)).hash)
+  assert.equal(shared.reference, undefined)
+  assert.deepEqual(shared.lod.details, [null, 50, 8])
+  for (const bad of [
+    { image: 'https://example.com/tree.png' },
+    { image: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    { aspect: 0 },
+    { size: '1' },
+    { x: 1e9 },
+  ])
+    assert.throws(() => readProject({ ...project, reference: { front: { ...front, ...bad } } }))
+  assert.throws(() => readProject({ ...project, lod: { ...lod, details: [20, 50] } }))
 })
 test('forest recovery validates the stored pool and limits', () => {
   const project = {

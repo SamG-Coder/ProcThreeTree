@@ -1225,10 +1225,10 @@ main.clean aside {
 }
 .levels > div {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: minmax(56px, 1fr) minmax(48px, 1fr) auto auto;
   align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
+  gap: 5px;
+  padding: 5px 7px;
   text-align: right;
 }
 .levels > div:first-child {
@@ -1261,6 +1261,14 @@ main.clean aside {
   background: var(--control);
   text-align: right;
   font: inherit;
+}
+.levels > div > :nth-child(n + 3) {
+  width: 62px;
+  white-space: nowrap;
+}
+.levels input.pinned {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .lodActions {
   display: flex;

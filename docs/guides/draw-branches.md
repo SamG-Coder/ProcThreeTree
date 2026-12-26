@@ -14,6 +14,25 @@ Choose an upright tree or woody shrub. Press **B**, use the pencil in the viewpo
 4. Select the trunk in **Drawn branches** and choose **Grow crown** to add procedural side branches. Use **Remove crown** to return to your own strokes. A bare branch also has **Grow foliage**.
 5. Choose **Done**. In the regular Shape inspector, **Edit drawing** reopens the tool and **Scale height** resizes the drawn tree. **Save** writes an editable JSON project. Open it and press **B** to continue. Exported meshes include the generated bark and foliage. The drawing guides stay in Studio.
 
+## Trace a reference image
+
+Recreate a tree you know from a photo or a drawing. A picture taken from far away, straight from the side, works best.
+
+1. Choose **Add image** under **Reference image**. You can also drop a file on the view or paste one. PNG, JPEG and WebP work.
+2. Studio looks straight at the picture through a flat, **Orthographic** view. If the background is plain or transparent, it also stands the tree in the picture on the ground marker and scales it.
+3. To line it up yourself, choose **Move image**, then drag the picture and scroll to resize it. **Height** sets how tall the picture is in metres.
+4. Choose **Start from ground** and trace the trunk, then the branches.
+5. Orbit at any time to give branches depth. The picture stays in place, and **Match view** returns to it.
+
+| Control | Result |
+| --- | --- |
+| **Front**, **Side** | Use two pictures, one from the front and one from the right. |
+| **Behind tree**, **In front** | Put the picture behind your strokes, or over them to compare. |
+| **Opacity** | Fade the picture. |
+| Mirror button | Flip the picture left to right. |
+
+The picture stays on your computer. **Save** stores a copy in the project file. Share links and exported models leave it out.
+
 ## Edit a fork
 
 | Control | Result |

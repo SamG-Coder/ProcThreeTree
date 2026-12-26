@@ -3,6 +3,7 @@ import { branchLimit, withoutBranch } from '../../src/branch-sketch.js'
 import { branchPanel, presets, $ } from './panel.js'
 import { pencilSpace, scaffold, along, simplify, bend, nextId, round, whorl } from './space.js'
 import { drawingOverlay } from './ink.js'
+import { longLens, referenceImages } from './reference.js'
 
 const { clamp } = T.MathUtils
 const V = T.Vector3
@@ -24,6 +25,7 @@ export function branchEditor({
   commit,
   invalidate,
   notify,
+  referenceChanged,
 }) {
   const space = pencilSpace(camera, canvas)
   const ink = drawingOverlay(canvas)
@@ -47,6 +49,24 @@ export function branchEditor({
     id == null ? null : id === 0 ? sketch.trunk : sketch.branches.find((b) => b.id === id)
   const allowed = (tree) => !!tree?.children[0].geometry.branchLayout && tree.recipe.habit !== 'uprooted'
   const busy = () => !$('busy').hidden
+  const lens = longLens(camera, controls)
+  const reference = referenceImages({
+    camera,
+    controls,
+    canvas,
+    space,
+    lens,
+    busy,
+    notify,
+    changed: referenceChanged,
+    hint: () => sync(),
+    height: () => height ?? 1,
+    redraw() {
+      viewDirty = true
+      paint()
+      invalidate()
+    },
+  })
   const panel = branchPanel({
     ground,
     done,
@@ -140,6 +160,7 @@ export function branchEditor({
       id,
       species: model().recipe.species,
       height,
+      moving: reference.moving,
     })
     paint()
   }
@@ -150,6 +171,7 @@ export function branchEditor({
     invalidate()
   }
   function mode(on) {
+    reference.stop()
     if (blank || drag) return
     if (on && !sketch.trunk && !sketch.branches.length) return
     shape = on
@@ -172,16 +194,20 @@ export function branchEditor({
         id,
         shape,
         wood,
+        flat: lens.on,
       }
       blank = true
       shape = wood = false
       id = null
-      // Open a clean drawing plane with room above the root and the controls.
-      const distance =
-        (height * 0.68) / (Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) * Math.min(camera.aspect, 1))
-      controls.target.set(0, height * 0.47, 0)
-      camera.position.set(0, height * 0.47 + distance * 0.12, distance)
-      controls.update()
+      reference.stop()
+      if (!reference.match()) {
+        // Open a clean drawing plane with room above the root and the controls.
+        const distance =
+          (height * 0.68) / (Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) * Math.min(camera.aspect, 1))
+        controls.target.set(0, height * 0.47, 0)
+        camera.position.set(0, height * 0.47 + distance * 0.12, distance)
+        controls.update()
+      }
       viewDirty = true
     } else restoreView()
     hover = null
@@ -192,6 +218,7 @@ export function branchEditor({
   function restoreView() {
     if (!blank) return
     blank = false
+    lens.set(beforeGround.flat)
     camera.position.copy(beforeGround.position)
     controls.target.copy(beforeGround.target)
     ;({ id, shape, wood } = beforeGround)
@@ -201,7 +228,9 @@ export function branchEditor({
   function paint() {
     if (!active || !axes) return
     if (viewDirty) {
+      lens.clip(height)
       space.update(axes.limbs)
+      reference.draw()
       viewDirty = false
     }
     let ghost
@@ -246,6 +275,7 @@ export function branchEditor({
     hover = null
     viewDirty = true
     ink.resize()
+    reference.sync()
     sync()
   }
   async function start(fromGround = false) {
@@ -267,12 +297,15 @@ export function branchEditor({
     ink.show(true)
     panel.show(true)
     refresh(model())
+    reference.show(true)
     if (fromGround) ground()
   }
   function done() {
     if (!active) return
     cancel()
     restoreView()
+    lens.set(false)
+    reference.show(false)
     active = blank = shape = wood = false
     axes = hover = null
     sketch = empty()
@@ -361,6 +394,7 @@ export function branchEditor({
       controls.target.sub(shift)
       controls.update()
       camera.updateMatrixWorld()
+      reference.shift(shift)
       viewDirty = true
       invalidate()
     }
@@ -581,6 +615,7 @@ export function branchEditor({
       } else if (!active) return
       else if (key === 'escape') {
         if (drag) cancel()
+        else if (reference.moving) reference.stop()
         else if (blank) ground()
         else done()
       } else if (drag) return
@@ -602,6 +637,12 @@ export function branchEditor({
     },
     get wood() {
       return wood
+    },
+    get reference() {
+      return reference.value
+    },
+    set reference(value) {
+      reference.value = value
     },
     start,
     done,

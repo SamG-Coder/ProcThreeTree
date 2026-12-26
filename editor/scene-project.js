@@ -375,7 +375,7 @@ export function sceneProject({
           p.model = data
         } else {
           if (!/\.json$/i.test(file.name) || file.size > maxProjectFileSize)
-            throw Error('Choose a GLB or a TreeGen JSON tree up to 3 MiB.')
+            throw Error('Choose a GLB or a TreeGen JSON tree up to 5 MiB.')
           const project = readProject(JSON.parse(await file.text()))
           if (!byName.has(project.species)) throw Error('Choose a tree recipe.')
           p.recipe = rules(project)

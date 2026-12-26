@@ -14,8 +14,61 @@ body.drawing #inspector > :not(#branchEditor, .panelBar, .resizeGrip),
 body.drawing .top > :not(.mobile) {
   display: none;
 }
-#branchInk {
+#branchInk,
+#referenceLayer {
   pointer-events: none;
+}
+#referenceLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#referenceLayer img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+}
+body.drawing #viewport canvas.referenceMove {
+  cursor: move;
+}
+.referenceRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.referenceTools {
+  grid-template-columns: 1fr 38px 38px;
+  margin: 8px 0 0;
+}
+#branchEditor .referenceRow button {
+  border: 1px solid var(--line);
+}
+#branchEditor .referenceRow [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+#branchEditor #referenceAdd {
+  min-height: 25px;
+  padding: 2px 6px;
+  color: var(--accent);
+}
+#referenceAdd svg {
+  width: 14px;
+}
+#referenceHint,
+#referenceMoveHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#referenceMoveHint {
+  margin-bottom: 8px;
 }
 body.drawing #viewport canvas:not(#branchInk) {
   cursor: crosshair;
@@ -187,7 +240,8 @@ body.drawing #viewport canvas.pencilShape {
   background: #c0412515;
   color: #c04125;
 }
-#pencilFields label {
+#pencilFields label,
+#referenceControls label {
   display: grid;
   grid-template-columns: 76px minmax(36px, 1fr) 43px;
   align-items: center;
@@ -200,12 +254,14 @@ body.drawing #viewport canvas.pencilShape {
   opacity: 0.4;
   cursor: default;
 }
-#pencilFields input {
+#pencilFields input,
+#referenceControls input {
   width: 100%;
   min-width: 0;
   accent-color: var(--accent);
 }
-#pencilFields output {
+#pencilFields output,
+#referenceControls output {
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--ink);

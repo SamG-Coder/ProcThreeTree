@@ -36,6 +36,8 @@ Trees then receive light that bounces off the ground and walls, and pass their o
 The sample has three LODs and 22 collision capsules. The trunk stays rooted while the canopy moves.
 
 - **Grey or washed-out leaves:** use Linear colour space. Only albedo is sRGB.
+- **Change when levels switch:** select the imported `.treegen` file, tick **Custom switches** in the Inspector, move the sliders and choose **Apply**. The LODGroup of an imported model is read-only, so this is the place to edit it. Your values stay when you export the tree again.
+- **Change the triangles of a level:** in Studio, set **Detail** under **LODs**, then export again. [Read about levels](../guides/levels.md#build-a-set-of-levels).
 - **No colliders:** in Studio set **LODs → Collision** to **Trunk** or **Trunk + limbs**, then export the `.treegen` file again. The importer adds a CapsuleCollider for each capsule.
 - **No wind:** bind a Wind Zone, then check its Main value.
 

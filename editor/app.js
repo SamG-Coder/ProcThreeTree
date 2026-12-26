@@ -50,6 +50,7 @@ import {
   defaults,
   linkedProject,
   maxProjectFileSize,
+  withoutReference,
   plantProject,
   readProject,
 } from './projects.js'
@@ -217,6 +218,8 @@ const meshSettings = (value) =>
   Object.fromEntries(Object.entries(value).filter(([key]) => !Object.hasOwn(impostorDefaults, key)))
 const lod = meshSettings(defaults)
 const settings = () => ({ ...lod, ...bake })
+// The first level is the source mesh unless a preset or its own percentage reduces it.
+const fullBase = () => lod.profile === 'full' && (lod.details?.[0] ?? 100) === 100
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
 let pairSpan = 0
@@ -294,7 +297,7 @@ function stats() {
   for (const btn of document.querySelectorAll('[data-level]'))
     btn.setAttribute(
       'aria-pressed',
-      String(+btn.dataset.level === level && (!!preview || !!chain || direct || lod.profile === 'full')),
+      String(+btn.dataset.level === level && (!!preview || !!chain || direct || fullBase())),
     )
   $('follow')?.setAttribute('aria-pressed', String(atlasView === 'follow'))
   const output = $('stats')
@@ -312,7 +315,7 @@ function stats() {
     if (recipe.asset === 'rock') {
       html += entry('Boxes', 1, path.active ? 'mesh' : 'draw call')
     } else {
-      const fullDetail = path.active || (!preview && level === 0 && lod.profile === 'full')
+      const fullDetail = path.active || (!preview && level === 0 && fullBase())
       html += entry('Leaf', shown.stats.leaves, foliageLabel(recipe, fullDetail))
       if (!path.active)
         html += entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls')
@@ -367,7 +370,7 @@ function recapture(done = true) {
 function showMesh(level) {
   if (pair.active || pencil?.active || painter?.active) return
   if (!tree || path.active || barkView) return
-  if (!level && lod.profile === 'full') return
+  if (!level && fullBase()) return
   level ??= planTreeLODs(tree, lod).levels[0]
   if (level.factor === 1) return
   preview = createMeshLOD(tree, level.factor)
@@ -1130,7 +1133,9 @@ function refreshPlan() {
 function selectDetail(value) {
   record()
   const reduced = reducedProfiles.some(([id]) => id === value)
-  lod.profile = reduced ? value : 'full'
+  const profile = reduced ? value : 'full'
+  if (profile !== lod.profile) delete lod.details
+  lod.profile = profile
   if (!reduced && value !== 'full' && recipe.detail !== value) {
     recipe.detail = value
     rebuild()
@@ -1146,6 +1151,8 @@ function lodPanel(root) {
     record()
     Object.assign(lod, changes)
     if ('system' in changes || 'count' in changes) delete lod.thresholds
+    if ('count' in changes && lod.details) lod.details = lod.details.slice(0, lod.count)
+    if (!lod.details?.some((v) => v != null)) delete lod.details
     if (changes.system === 'none') {
       meshMode(true)
       showMesh()
@@ -1175,7 +1182,46 @@ function lodPanel(root) {
   const plan = planTreeLODs(tree, lod)
   const table = document.createElement('div')
   table.className = 'levels'
-  table.innerHTML = '<div><span>Preview</span><span>Triangles</span><span>Below</span></div>'
+  table.innerHTML =
+    '<div><span>Preview</span><span>Triangles</span><span>Detail</span><span>Below</span></div>'
+  const full = tree.stats.triangles || 1
+  const pins = Array.from({ length: plan.count }, (_, i) => lod.details?.[i] ?? null)
+  const view = (level) => {
+    meshMode()
+    if (plantFocus || barkView) resetView()
+    showMesh(level)
+  }
+  // A blank field returns the level to the automatic curve.
+  function detailInput({ level: i, triangles }, title) {
+    const label = document.createElement('label')
+    const share = (100 * triangles) / full
+    const max = pins.slice(0, i).findLast((v) => v != null) ?? 100
+    const min = pins.slice(i + 1).find((v) => v != null) ?? 0.1
+    label.innerHTML = `<input type="number" aria-label="${title} triangles" step="any" min="0.1" max="100">%`
+    label.title = 'Clear the field for automatic detail.'
+    const input = label.firstChild
+    const shown = String(share < 10 ? +share.toFixed(1) : Math.round(share))
+    input.value = shown
+    input.classList.toggle('pinned', pins[i] != null)
+    input.onchange = () => {
+      const value = input.value === '' ? null : +input.value
+      const fits = (i ? value < max : value <= 100) && (value > min || (min === 0.1 && value === 0.1))
+      if (input.validity.badInput || (value != null && !fits)) {
+        notify(`Choose a value between ${min}% and ${max}%.`)
+        input.value = shown
+        return
+      }
+      const details = pins.slice()
+      details[i] = value
+      resetPlan({ details })
+      const level = planTreeLODs(tree, lod).levels[i]
+      if (!atlasView) view(level)
+      const reached = (100 * level.triangles) / full
+      if (value && Math.abs(Math.log(reached / value)) > 0.15)
+        notify(`The closest mesh for this model has ${+reached.toFixed(1)}% of the triangles.`)
+    }
+    return label
+  }
   for (const level of plan.levels) {
     const row = document.createElement('div')
     const i = level.level,
@@ -1183,18 +1229,17 @@ function lodPanel(root) {
     row.innerHTML = `<button data-level="${i}" title="Preview ${title}">${title}</button><span>${level.triangles.toLocaleString('en-US')}</span>`
     row.querySelector('button').onclick = async () => {
       if (level.impostor) return billboard()
-      if (!(await ready())) return
-      meshMode()
-      if (plantFocus || barkView) resetView()
-      showMesh(level)
+      if (await ready()) view(level)
     }
+    if (level.impostor) row.insertAdjacentHTML('beforeend', '<span></span>')
+    else row.append(detailInput(level, title))
     if (!i) row.insertAdjacentHTML('beforeend', '<span>Base</span>')
     else {
       row.insertAdjacentHTML(
         'beforeend',
         `<label><input type="number" aria-label="${title} screen height" min="${(plan.thresholds[i] ?? 0) + 1}" max="${(plan.thresholds[i - 2] ?? 101) - 1}" value="${level.below}">%</label>`,
       )
-      const input = row.querySelector('input')
+      const input = row.lastElementChild.querySelector('input')
       input.onchange = () => {
         if (!input.value || !input.checkValidity()) {
           notify('Choose a screen height between ' + input.min + '% and ' + input.max + '%.')
@@ -1212,10 +1257,10 @@ function lodPanel(root) {
   if (plan.thresholds.length) {
     box.insertAdjacentHTML(
       'beforeend',
-      `<p>Switch when the tree fills less than the listed percentage of the viewport height.</p>
-      <div class="lodActions"><button id="balance" aria-pressed="${!lod.thresholds}">Auto balance</button><button id="follow" aria-pressed="${!!chain}">Follow camera</button></div>`,
+      `<p>Detail is the share of the full model’s triangles. A level takes over when the tree fills less of the viewport height than the value under Below.</p>
+      <div class="lodActions"><button id="balance" aria-pressed="${!lod.thresholds && !lod.details}">Auto balance</button><button id="follow" aria-pressed="${!!chain}">Follow camera</button></div>`,
     )
-    $('balance').onclick = () => resetPlan({ thresholds: undefined })
+    $('balance').onclick = () => resetPlan({ thresholds: undefined, details: undefined })
     $('follow').onclick = () => {
       if (atlasView === 'follow') return $('mesh').click()
       return selectPreview('follow')
@@ -2367,12 +2412,13 @@ const filename = () =>
   designer.active ? 'scene' : woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
 function loadSettings(value) {
   delete lod.thresholds
+  delete lod.details
   Object.assign(lod, meshSettings(value))
   Object.assign(bake, impostorSettings(value))
   $('bill').disabled = $('atlas').disabled = lod.system === 'none'
 }
 function snapshot() {
-  return designer.active ? designer.project() : woods.active ? woods.project() : plantProject({ ...recipe }, settings())
+  return designer.active ? designer.project() : woods.active ? woods.project() : plantProject({ ...recipe }, settings(), pencil?.reference)
 }
 async function openProject(project) {
   pencil?.done()
@@ -2382,6 +2428,7 @@ async function openProject(project) {
   record()
   diagnostic = 'lit'
   loadSettings(project.lod)
+  pencil.reference = project.reference
   apply(project, false)
   await current
 }
@@ -2398,7 +2445,7 @@ $('save').onclick = () => {
     return notify('Scene exceeds 32 MiB. Reduce embedded meshes before saving.', true)
   download(json, filename() + '.json')
   if (project.kind === 'treegen-plant' && !designer.editing)
-    rememberTree(project).catch(() => notify('File downloaded. Saved Trees is unavailable in this browser.'))
+    rememberTree(withoutReference(project)).catch(() => notify('File downloaded. Saved Trees is unavailable in this browser.'))
 }
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
@@ -2412,7 +2459,7 @@ $('file').onchange = async (e) => {
       data?.kind !== 'treegen-scene' &&
       !(data?.kind === 'treegen-plant' && (data.paint || data.images))
     )
-      throw Error('Choose a plant or forest recipe up to 3 MiB.')
+      throw Error('Choose a plant or forest recipe up to 5 MiB.')
     await openProject(readProject(data))
   } catch (error) {
     notify(error instanceof SyntaxError ? 'Choose a valid TreeGen JSON file.' : error.message)
@@ -2496,6 +2543,7 @@ pencil = branchEditor({
     renderer.shadowMap.needsUpdate = true
     invalidate()
   },
+  referenceChanged: () => projects.remember(),
   commit(branchSketch) {
     const next = rules({ ...recipe, branchSketch })
     record()
@@ -3066,7 +3114,7 @@ connectStudio({
     if (grassEditor.state()) return { ground: grassEditor.state().settings }
     const project = snapshot()
     if (!project) throw Error('Wait for the forest to finish building')
-    return { project, url: projectURL(project, true) }
+    return { project: withoutReference(project), url: projectURL(project, true) }
   },
   forest: async ({ kind, search, preset = 'mobile', ...config }, { signal }) => {
     if (document.querySelector('dialog[open]') || woods.active) throw Error('Return to mesh view first')
@@ -3087,7 +3135,12 @@ connectStudio({
   lod: (patch, opts) =>
     modelAction(opts, () => {
       const next = readProject(
-        plantProject(recipe, { ...settings(), ...patch, thresholds: undefined }),
+        plantProject(recipe, {
+          ...settings(),
+          thresholds: undefined,
+          ...(('count' in patch || 'profile' in patch) && { details: undefined }),
+          ...patch,
+        }),
       ).lod
       record()
       loadSettings(next)

@@ -126,18 +126,19 @@ function grids(tree, factor, emit, emitLeaf) {
       : null
   const supports = emit && crown.userData?.epiphytes ? [] : null
   const step = Math.sqrt(factor)
-  const distant = factor < 0.03
+  // Distant levels drop the fine shoots and simplify every fork. Do so branch by
+  // branch in a narrow band, for the same reason as the folded blades below.
+  const near = (factor - 0.029) * 1000
+  const isDistant = (index) => near < 0 || (near < 1 && (index * 0.61803398875) % 1 >= near)
   // Crystal facets are ranked from 16 up. Thin out the smallest crystals, which
   // sit between larger neighbours, before touching any host or main crystal.
   const crystals = Math.min(1, 1.25 * factor ** 0.3) * 100
   const keepBranch = (index) => {
     const level = wood[index * 3 + 2]
-    return level > 15 ? level - 16 <= crystals : !distant || level < 3 || hosts.has(index)
+    return level > 15 ? level - 16 <= crystals : level < 3 || !isDistant(index) || hosts.has(index)
   }
   // Two segments turn the crooked Polylepis forks into straight poles.
-  const forkRows = tree.recipe.species?.startsWith('Polylepis') ? 6 : distant ? 2 : 3
-  const minRows = [distant ? 5 : 9, forkRows]
-  const minSides = distant ? [5, 3] : [8, 5]
+  const crooked = tree.recipe.species?.startsWith('Polylepis')
   let start = 0
   for (let i = 0; i < wood.length; i += 3) {
     const rows = wood[i],
@@ -154,6 +155,9 @@ function grids(tree, factor, emit, emitLeaf) {
       tipCursor += cols + tipCaps[i / 3]
     }
     if (keepBranch(i / 3)) {
+      const distant = isDistant(i / 3)
+      const minRows = [distant ? 5 : 9, crooked ? 6 : distant ? 2 : 3]
+      const minSides = distant ? [5, 3] : [8, 5]
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
       let h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
@@ -247,7 +251,10 @@ function grids(tree, factor, emit, emitLeaf) {
             paired || cards ? factor ** 0.27 * 1.65 : rosette ? factor ** 0.34 * 1.12 : factor ** 0.65 * 1.3,
           )
     const h = Math.max(fan ? 2 : 1, Math.round(rows * step))
-    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.35 ? 2 : 1
+    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.348 ? 2 : 1
+    // Flattening every folded blade at once would skip a third of the triangle
+    // range. Change them one by one in a narrow band.
+    const folded = fan ? 1 : (factor - 0.348) * 500
     // Compensate projected area as sprays are thinned. Limit enlargement
     // at the last two levels to keep individual cards inside the crown.
     const scale = Math.min(rosette ? 1.24 : 2.52, keep ** -0.43)
@@ -262,7 +269,8 @@ function grids(tree, factor, emit, emitLeaf) {
       // Most flowers are wound the other way round, to face the way their light points.
       // In a thinned head the backs show too. Level their light, or they would go dark.
       const bloom = emit && isOrgan(crown.leafFrames, i) && { flip: faces?.[i * 6 * rows * cols] === i * stride + 1, level }
-      grid(i * stride, rows, cols, h, w, scale, support, shift, 0, undefined, undefined, bloom)
+      const width = w === 2 && folded < 1 && (i * 0.7548776662) % 1 >= folded ? 1 : w
+      grid(i * stride, rows, cols, h, width, scale, support, shift, 0, undefined, undefined, bloom)
       emitLeaf?.(i, scale, support, shift)
       leaves++
     }
@@ -433,6 +441,7 @@ export function validateLODOptions({
   system = 'depth',
   thresholds,
   hysteresis = 8,
+  details,
 } = {}) {
   if (!Number.isInteger(count) || count < 1 || count > 6) throw RangeError('Choose 1–6 mesh levels')
   if (system !== 'none' && !impostorSystems.includes(system)) throw RangeError('Invalid impostor system')
@@ -440,6 +449,16 @@ export function validateLODOptions({
     throw RangeError('Invalid hysteresis')
   if (typeof profile !== 'string' || !Object.hasOwn(profiles, profile))
     throw RangeError('Unknown LOD profile')
+  if (details !== undefined) {
+    if (!Array.isArray(details) || details.length > count) throw RangeError('Set at most one detail per mesh level')
+    let last = Infinity
+    for (const v of details) {
+      if (v == null) continue
+      if (!Number.isFinite(v) || v < 0.1 || v > 100 || v >= last)
+        throw RangeError('Use descending triangle percentages from 100% to 0.1%')
+      last = v
+    }
+  }
   if (thresholds === undefined) return
   const switches = count - 1 + Number(system !== 'none')
   if (
@@ -450,11 +469,67 @@ export function validateLODOptions({
     throw RangeError('Use descending screen heights from 100% to 1%, at least 1% apart')
 }
 
+// Rings, blades and cards snap to whole rows, so the triangle count is not
+// proportional to the factor. Search the counting pass for the closest match.
+// It allocates no geometry, and a model never changes once it is built.
+const solved = new WeakMap()
+function detailFactor(tree, percent) {
+  if (percent === 100) return 1
+  let cache = solved.get(tree)
+  if (!cache) solved.set(tree, (cache = new Map()))
+  if (cache.has(percent)) return cache.get(percent)
+  const target = (tree.stats.triangles * percent) / 100
+  let low = Math.log(1e-4),
+    high = Math.log(0.999),
+    best,
+    error = Infinity
+  for (let i = 0; i < 18 && error > 0.002; i++) {
+    const mid = i ? (low + high) / 2 : Math.log(percent / 100)
+    const factor = Math.exp(mid)
+    const { triangles } = grids(tree, factor).stats
+    const miss = Math.abs(Math.log(Math.max(1, triangles) / Math.max(1, target)))
+    // On a plateau, such as a rock's simplest mesh, keep the first match.
+    if (miss < error - 1e-9) {
+      error = miss
+      best = factor
+    }
+    if (triangles > target) high = mid
+    else low = mid
+  }
+  cache.set(percent, best)
+  return best
+}
+
+// Levels without their own percentage follow the curve between their neighbours.
+function levelFactors(tree, count, first, last, details = []) {
+  const steps = Math.max(first === 1 ? 2 : 1, count - 1)
+  const usual = Array.from({ length: count }, (_, i) => (i ? first * (last / first) ** (i / steps) : first))
+  if (!details.some((v) => v != null)) return usual
+  const factors = Array.from({ length: count }, (_, i) =>
+    details[i] == null ? null : detailFactor(tree, details[i]),
+  )
+  // The first level keeps the preset unless a later one asks for more.
+  if (factors[0] == null) {
+    const next = factors.find((f) => f != null)
+    factors[0] = next < first ? first : 1
+  }
+  for (let i = 1; i < count; i++) {
+    if (factors[i] != null) continue
+    const from = i - 1
+    let to = i + 1
+    while (to < count && factors[to] == null) to++
+    const end = to < count ? factors[to] : Math.min(usual[count - 1], factors[from] * 0.5 ** (count - i))
+    if (to === count) to = count - 1
+    for (; i <= to; i++) factors[i] ??= factors[from] * (end / factors[from]) ** ((i - from) / (to - from))
+  }
+  return factors
+}
+
 export function planTreeLODs(
   tree,
-  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8 } = {},
+  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8, details } = {},
 ) {
-  validateLODOptions({ profile, count, system, thresholds, hysteresis })
+  validateLODOptions({ profile, count, system, thresholds, hysteresis, details })
   tree = proceduralModel(tree)
   const [first, floor] = profiles[profile]
   const switches = count - 1 + Number(system !== 'none')
@@ -470,15 +545,24 @@ export function planTreeLODs(
       ),
     )
   }
-  const levels = [{ level: 0, factor: first, ...(first === 1 ? tree.stats : grids(tree, first).stats) }]
   const last = floor ?? T.MathUtils.clamp(0.052 / complexity, 0.025, 0.09)
-  for (let i = 1; i < count; i++) {
-    const factor = first * (last / first) ** (i / Math.max(first === 1 ? 2 : 1, count - 1))
-    levels.push({ level: i, below: thresholds[i - 1], factor, ...grids(tree, factor).stats })
-  }
+  const levels = levelFactors(tree, count, first, last, details).map((factor, i) => ({
+    level: i,
+    ...(i && { below: thresholds[i - 1] }),
+    factor,
+    ...(factor === 1 ? tree.stats : grids(tree, factor).stats),
+  }))
   if (system !== 'none')
     levels.push({ level: count, below: thresholds.at(-1), impostor: system, triangles: 2 })
-  return { count, profile, system, hysteresis, thresholds: [...thresholds], levels }
+  return {
+    count,
+    profile,
+    system,
+    hysteresis,
+    thresholds: [...thresholds],
+    ...(details?.some((v) => v != null) && { details: [...details] }),
+    levels,
+  }
 }
 
 export function selectTreeLOD(plan, percent, previous = 0) {
