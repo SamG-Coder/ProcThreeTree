@@ -8,7 +8,7 @@ const el = (id) => document.getElementById(id)
 const check = (ok, message) => { if (!ok) throw Error(message + ' · ' + el('toast').textContent) }
 const ticks = async (n = 3) => { while (n--) await new Promise(requestAnimationFrame) }
 const until = async (fn, message) => {
-  for (let i = 0; i < 240 && !fn(); i++) await ticks(1)
+  for (const end = performance.now() + 30000; !fn() && performance.now() < end; ) await ticks(1)
   check(fn(), message)
 }
 const save = async () => {

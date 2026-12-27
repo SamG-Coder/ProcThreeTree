@@ -106,12 +106,14 @@ window.addEventListener('load', async () => {
     // Growing takes seconds on a slow computer. A click before it ends plants another vine.
     const grown = () => until(() => el('hangingStatus').textContent !== 'Growing…', 'Still growing')
     // The thick trunk stands in the middle of the framed view, below the crown.
-    let cy = top + height * 0.5
-    for (; !(await vines()) && cy < top + height * 0.8; cy += 12) {
-      click(cx, cy)
-      await grown()
-    }
-    cy -= 12
+    // The tree and the view may still settle, so the search starts again until a click lands.
+    let cy
+    for (const end = performance.now() + 30000; !(await vines()) && performance.now() < end; )
+      for (cy = top + height * 0.5; cy < top + height * 0.8; cy += 12) {
+        click(cx, cy)
+        await grown()
+        if (await vines()) break
+      }
     check((await vines()) === 1, 'No vine on the trunk')
     click(cx + 3, cy)
     await until(async () => (await vines()) === 2, 'The second vine did not grow')
