@@ -516,12 +516,12 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "2,266 models by habitat, country and type.",
+   "summary": "2,277 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 2,266 procedural trees, shrubs, flowers, crops, ferns, rocks, minerals and produce.",
+     "description": "Find your way around 2,277 procedural trees, shrubs, flowers, crops, ferns, rocks, minerals and produce.",
      "tags": [
       "beginner"
      ]
@@ -673,7 +673,7 @@
     {
      "path": "produce",
      "title": "Fruit and vegetables",
-     "description": "29 procedural fruit and vegetables at real size for market stalls, kitchens and gardens.",
+     "description": "40 procedural fruit and vegetables at real size for market stalls, kitchens and gardens.",
      "tags": []
     },
     {

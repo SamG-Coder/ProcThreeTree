@@ -59,6 +59,12 @@ const cactusFields = {
   geometry: [...natureFields.geometry, 'weathering', 'spines'],
   leaf: [...natureFields.leaf, 'leaf', 'tips', 'weathering', 'spines'],
 }
+// Settings of fruit and vegetables. Skin, flesh and mesh follow the same outline.
+const produceShape = 'length girth taper shoulder bow bumps tail ageing produceCut cutAt cutSize'.split(' ')
+const produceFields = {
+  geometry: [...natureFields.geometry, ...produceShape, 'stem', 'hairs'],
+  leaf: [...natureFields.leaf, ...produceShape, 'dirt', 'leaf', 'tips', 'variant', 'variation'],
+}
 // End grain has a part of its own, so sliders for bark or height leave it alone.
 export const parts = [...Object.keys(fields), 'cut']
 // Workers need the original layer targets to select the atlas, not their pixel data.
@@ -106,9 +112,8 @@ function sourceKey(part, recipe) {
         : [...natureFields.leaf, ...leafMapKeys, 'leaf', 'tips']
       return 'bamboo|' + keys.map((key) => recipe[key]).join('|')
     }
-    // Fruit has its colours and its stage of ripeness in the texture.
-    const more = part === 'leaf' && nature[recipe.species].kind === 'produce' ? ['leaf', 'tips', 'variant', 'variation'] : []
-    return 'nature|' + [...(recipe.spines ? cactusFields : natureFields)[part], ...more].map((k) => recipe[k]).join('|')
+    const keys = recipe.spines ? cactusFields : nature[recipe.species].kind === 'produce' ? produceFields : natureFields
+    return 'nature|' + keys[part].map((k) => recipe[k]).join('|')
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)

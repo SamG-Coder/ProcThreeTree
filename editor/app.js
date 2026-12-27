@@ -1596,6 +1596,45 @@ function cardControls(leaves) {
   }
 }
 
+// Proportions and the cut of a fruit or vegetable. A bunch or a head has no outline of its own.
+function produceShape(shape, root) {
+  const has = (key) => recipe[key] !== undefined
+  if (has('length')) {
+    field(shape, 'Length', 'length', 0.01, '×')
+    field(shape, 'Thickness', 'girth', 0.01, '×')
+  }
+  if (has('taper')) {
+    field(shape, 'Taper', 'taper')
+    field(shape, 'Shoulders', 'shoulder')
+    field(shape, 'Bend', 'bow')
+  }
+  field(shape, 'Unevenness', 'bumps')
+  if (has('stem')) field(shape, 'Stalk length', 'stem', 0.01, '×')
+  if (has('hairs')) field(shape, /Coconut/.test(recipe.species) ? 'Hair amount' : 'Fine roots', 'hairs', 0.01, '×')
+  if (has('tail')) field(shape, 'Main root length', 'tail', 0.01, '×')
+  if (!has('produceCut')) return
+  const cut = section(root, 'Cut open', 'Slice')
+  choice(
+    cut,
+    'Cut',
+    recipe.produceCut,
+    [
+      ['whole', 'Whole'],
+      ['half', 'Half, end to end'],
+      ['across', 'Half, across'],
+      ['wedge', 'Wedge'],
+      ['slice', 'Slice'],
+    ],
+    (v) => {
+      record()
+      recipe.produceCut = v
+      inspector()
+      rebuild(true)
+    },
+  )
+  if (['across', 'slice'].includes(recipe.produceCut)) field(cut, 'Cut position', 'cutAt')
+  if (['wedge', 'slice'].includes(recipe.produceCut)) field(cut, 'Cut size', 'cutSize')
+}
 function inspector() {
   renderInspector()
   const kind = assetKind[recipe.species] ?? 'tree'
@@ -1768,6 +1807,7 @@ function renderInspector() {
       field(shape, 'Spread', 'spread', 0.01, '×')
       field(shape, 'Lean', 'lean')
       field(shape, 'Colour variation', 'variation')
+      if (kind === 'produce') return produceShape(shape, root)
       if (recipe.stemCount) {
         field(shape, 'Stems', 'stemCount', 1)
         field(shape, 'Stem diameter', 'stemThickness', 0.001, 'm')
@@ -2036,6 +2076,10 @@ function renderInspector() {
       field(surface, 'Roughness', 'roughness')
       field(surface, 'Surface relief', 'veins')
       field(surface, 'Colour variation', 'variation')
+      if (kind === 'produce') {
+        field(surface, 'Ageing', 'ageing')
+        field(surface, 'Dirt', 'dirt')
+      }
       if (recipe.spines) {
         field(surface, 'Weathering', 'weathering')
         choice(surface, 'Spines', recipe.spines, [['mesh', '3D Mesh'], ['texture', 'In the texture']], (v) => {

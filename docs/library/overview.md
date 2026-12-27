@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 2,266 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets, 25 rocks, 100 minerals and 29 pieces of fruit and vegetables. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 2,277 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets, 25 rocks, 100 minerals and 40 pieces of fruit and vegetables. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -50,13 +50,13 @@ Choose a finish, cut fractures into the surface, adjust the mineral colours and 
 
 Quartz clusters, geodes, gemstones, ores and native metals sit beside the rocks under **Asset type → Rocks & minerals**.
 
-## 29 fruit and vegetables
+## 40 fruit and vegetables
 
 [Open the produce collection](https://samg-coder.github.io/ProcThreeTree/?collection=produce) · [Models and controls](produce.md)
 
-[![Twenty-nine procedural fruit and vegetables rendered in Three.js](../images/produce.webp)](produce.md)
+[![Forty procedural fruit and vegetables rendered in Three.js](../images/produce.webp)](produce.md)
 
-Apples, pumpkins, bananas, maize, onions and more at real size for stalls, tables and gardens.
+Apples, pumpkins, bananas, grapes, maize, onions and more at real size for stalls, tables and gardens. Cut them open, age them or cover them in soil.
 
 ## 1,958 plant presets
 

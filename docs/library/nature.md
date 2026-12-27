@@ -42,7 +42,7 @@ Each pair below uses the same camera and seed, with a 1.75 m scale bar. The nomi
 | 557–562 | `climbers` | English Ivy, Japanese Wisteria, Grapevine, Rainforest Liana, Golden Pothos, Climbing Rose |
 | 563–567 | `formations` | Sandstone Cliff Face, Desert Rock Arch, Calcite Stalagmites, Limestone Stalactites, Alpine Scree |
 
-The combined collection keys are `nature`, `arid`, `jungle`, `forestFloor` and `outback`. Use `findAssets` to include scenery and geological assets. `findSpecies` covers the 1,958 botanical records, `sceneryCatalog` holds the 54 scenery records, `produceCatalog` holds the 29 [fruit and vegetables](produce.md) and `findRocks` covers 25 stones and formations.
+The combined collection keys are `nature`, `arid`, `jungle`, `forestFloor` and `outback`. Use `findAssets` to include scenery and geological assets. `findSpecies` covers the 1,958 botanical records, `sceneryCatalog` holds the 54 scenery records, `produceCatalog` holds the 40 [fruit and vegetables](produce.md) and `findRocks` covers 25 stones and formations.
 
 ## Tree conditions
 

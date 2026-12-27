@@ -2,7 +2,7 @@ import { addCollections } from './collections.js'
 import { colombiaNature } from '../plants/colombia.js'
 import { thor } from '../plants/kutch.js'
 import { countryNature } from '../plants/countries/index.js'
-import { produceRows } from './produce-catalog.js'
+import { produceRows, produceLimits, produceSettings } from './produce-catalog.js'
 
 import { cardDefaults, cardLimits, integers } from '../designer.js'
 // Append-only. Distances in metres. A collection suggests scene uses, not a range map.
@@ -371,6 +371,7 @@ function makePreset(m) {
       bladeScale: 1,
     } : {}),
     ...(m.kind === 'cactus' ? { weathering: 0.4, spines: 'mesh' } : {}),
+    ...(m.kind === 'produce' ? produceSettings(m.form) : {}),
     species: m.name,
     asset: 'nature',
     seed: m.seed,
@@ -394,6 +395,7 @@ function makePreset(m) {
 }
 export const natureLimits = {
   ...cardLimits,
+  ...produceLimits,
   stemCount: [1, 20],
   stemThickness: [0.005, 0.35],
   branchCount: [0, 44],

@@ -1,6 +1,7 @@
 import { Color } from 'three'
 import { cells } from './produce.js'
-import { eye, figure, read, rib, suture } from './produce-shape.js'
+import { paintFlesh } from './produce-flesh.js'
+import { crease, eye, figure, kernel, kernels, read, rib, stretch, suture } from './produce-shape.js'
 import { random } from '../rules.js'
 const { sin, cos, abs, exp, max, min, hypot, floor, ceil, round, sqrt, PI } = Math
 const tau = PI * 2
@@ -25,14 +26,15 @@ const brown = hex('6b4a2b'),
 export function paintProduce(p, field, _, buffers) {
   const { n, albedo, orm, height } = buffers,
     f = figure(p),
-    area = cells(f.form)
+    area = cells(f.form, !!f.cut)
   const base = hex(p.leaf),
     accent = hex(p.tips),
     relief = p.veins / 0.74,
     rng = random(p.seed + 911)
   const N = f.solid,
     { noise, cells: crack } = field,
-    { vary, age } = f
+    { vary, old, unripe } = f,
+    ripe = min(1, old)
   const fbm = (x, y, z) => N(x, y, z) * 0.55 + N(x * 2.1 + 5, y * 2.1, z * 2.1) * 0.3 + N(x * 4.3, y * 4.3 + 9, z * 4.3) * 0.15 - 0.5
   const o = { r: 0, g: 0, b: 0, h: 0, q: 0, x: 0, y: 0, z: 0, u: 0, t: 0, a: 0 }
   const set = (c) => {
@@ -51,8 +53,10 @@ export function paintProduce(p, field, _, buffers) {
     o.g *= k
     o.b *= k
   }
-  const tools = { p, f, o, N, fbm, noise, crack, set, to, light, base, accent, vary, age, rng }
-  const { skin, marks } = (skins[f.form] ?? skins.apple)(tools)
+  // The colour of a skin between its unripe and its old one.
+  const stage = (young, late) => blend(blend(base, young, unripe), late, ripe)
+  const tools = { p, f, o, N, fbm, noise, crack, set, to, light, base, accent, vary, stage, old, ripe, unripe, rng }
+  const { skin, marks } = (skins[f.form === 'finger' ? 'banana' : f.form] ?? skins.apple)(tools)
 
   const left = area.skin[0] * n,
     low = area.skin[1] * n,
@@ -74,6 +78,8 @@ export function paintProduce(p, field, _, buffers) {
     const pace = (read(f.S, min(1, t + dt)) - read(f.S, max(0, t - dt))) / (min(1, t + dt) - max(0, t - dt))
     return min(3, max(wide / (tau * r), tall / pace) / across)
   }
+  const rotten = blend(brown, soot, 0.45),
+    mould = 1.6 / f.wide
   const scale = new Float32Array(split)
   const unit = across / (n * 0.018)
   const cs = new Float32Array(n),
@@ -108,6 +114,8 @@ export function paintProduce(p, field, _, buffers) {
       o.h = 0
       o.q = p.roughness
       skin(o)
+      // Past its best a skin only darkens.
+      if (old > 1) to(rotten, 0.5 * (old - 1) * (0.35 + 0.9 * ramp(0.35, 0.7, N(o.x * mould + 31, o.y * mould, o.z * mould))))
       put(k, y)
     }
   }
@@ -175,12 +183,43 @@ export function paintProduce(p, field, _, buffers) {
         a += (rng() - 0.5) * 0.16
         const r = max(0.1, read(f.R, t))
         u = (u + (cos(a) * step) / (tau * r) + 1) % 1
-        t = min(0.98, max(0.02, t + (sin(a) * step) / f.length))
+        // T runs slower where the outline turns, so measure the pace on the spot.
+        const pace = max(0.2 * f.length, (read(f.S, min(1, t + 0.01)) - read(f.S, max(0, t - 0.01))) / 0.02)
+        t = min(0.98, max(0.02, t + (sin(a) * step) / pace))
       }
     },
   }
   marks?.(pen)
-  if (age > 0) spoil(tools, pen)
+  if (old) spoil(tools, pen)
+  if (p.dirt) {
+    // Soil stays in hollows and dries on one side in crusts with a ragged edge.
+    const wet = hex('563c26'),
+      dry = hex('957552'),
+      q = 1.1 / sqrt(f.wide)
+    for (let y = 0, k = 0; y < split; y++) {
+      const t = down(y),
+        r = read(f.R, t),
+        h = read(f.Y, t)
+      for (let x = 0; x < n; x++, k++) {
+        const X = cs[x] * r,
+          Z = sn[x] * r
+        // Bent coordinates hide the lattice of the noise.
+        const bend = 0.9 * (N(X * q * 2.3, h * q * 2.3, Z * q * 2.3 + 5) - 0.5),
+          wide = 0.5 + fbm(X * q + 17 + bend, h * q * 0.8 - bend, Z * q + bend),
+          fine = N(X * q * 6 + bend, h * q * 6, Z * q * 6),
+          dust = N(X * 13, h * 13, Z * 13)
+        const deep = min(0, (height[k] - 0.5) / (scale[y] || 1)) / sqrt(f.wide)
+        const want = 1.12 * p.dirt - 0.14 - 0.95 * wide - 0.26 * fine - 2.2 * deep * p.dirt
+        const crust = ramp(-0.16, 0.16, want + 0.12 * (dust - 0.5)),
+          film = min(1, 0.3 * p.dirt + 0.55 * ramp(-0.6, 0, want)) * p.dirt
+        if (crust + film <= 0) continue
+        pen.ink(k, dry, 0.62 * film * (0.55 + 0.7 * dust))
+        pen.ink(k, blend(wet, dry, 0.15 + 0.7 * dust), 0.92 * crust)
+        pen.lift(k, y, crust * (0.012 + 0.02 * dust) * sqrt(f.wide))
+        orm[k * 4 + 1] += (235 - orm[k * 4 + 1]) * min(1, crust + 0.6 * film)
+      }
+    }
+  }
 
   // Cavities catch less light than the skin around them.
   for (let y = 0, k = 0; y < split; y++)
@@ -189,22 +228,23 @@ export function paintProduce(p, field, _, buffers) {
       orm[k * 4] = 255 * min(1, max(0.55, 1 + min(0, h) * (2.2 / sqrt(f.wide))))
       orm[k * 4 + 1] = max(41, orm[k * 4 + 1])
     }
-  paintParts(p, field, f, buffers, split)
+  paintParts(p, field, f, buffers, split, f.cut ? 0.25 : 0.5)
+  if (f.cut) paintFlesh(p, f, { ...tools, unit, stretch: stretch(f) }, buffers, area.flesh)
 }
 
 // Stalk grain on the left and leaf veins on the right.
-function paintParts(p, { noise, cells: crack }, f, { n, albedo, orm, height }, split) {
-  const parallel = ['pineapple', 'maize', 'onion'].includes(f.form),
+function paintParts(p, { noise, cells: crack }, f, { n, albedo, orm, height }, split, wide) {
+  const parallel = ['pineapple', 'maize', 'onion', 'leek'].includes(f.form),
     high = n - split
   for (let y = split; y < n; y++)
-    for (let x = 0; x < n; x++) {
+    for (let x = 0; x < n * 2 * wide; x++) {
       const k = y * n + x,
         v = (y + 0.5 - split) / high,
-        u = (((x + 0.5) * 2) / n) % 1
+        u = ((x + 0.5) / (n * wide)) % 1
       const grain = noise(u, v, 97, 61) - 0.5,
         cloud = noise(u, v, 9, 7) - 0.5
       let l, h, q
-      if (x < n / 2) {
+      if (x < n * wide) {
         const fibre = noise(u + 0.02 * cloud, v, 46, 5) - 0.5,
           fine = noise(u + 0.02 * cloud, v, 107, 13) - 0.5,
           split = exp(-crack(u + 0.03 * cloud, v, 19, 4) * 9)
@@ -234,12 +274,12 @@ function paintParts(p, { noise, cells: crack }, f, { n, albedo, orm, height }, s
 }
 
 // Old fruit loses its shine and goes brown in soft patches.
-function spoil({ rng, vary, f, N, base }, { spread, stamp, ink, lift, gloss }) {
+function spoil({ rng, vary, f, N, base, old }, { spread, stamp, ink, lift, gloss }) {
   const rot = blend(brown, dim(base, 0.5), 0.45)
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 26 + 22 * max(0, old - 1); i++) {
     const [u, t] = spread(floor(rng() * 200), 200),
-      size = f.wide * (0.03 + 0.2 * rng() ** 3) * (0.6 + vary * 0.5),
-      dark = 0.35 + 0.4 * rng(),
+      size = f.wide * (0.03 + 0.2 * rng() ** 3) * (0.6 + vary * 0.5) * (0.35 + 0.65 * old),
+      dark = (0.35 + 0.4 * rng()) * min(1, 1.3 * old),
       way = rng() * 9
     stamp(u, t, size, (k, e, dx, dy, y) => {
       const sx = dx / size,
@@ -277,44 +317,49 @@ function dots({ rng }, { spread, stamp, ink, lift, gloss }, count, size, { ink: 
 // point, and the marks drawn over it.
 const skins = {
   apple(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('8fae3a'), 0.85) : age > 0 ? blend(base, hex('d9a53a'), 0.5) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, old, ripe, unripe, f } = tl
+    const ground = stage(hex('8fae3a'), hex('d3a544'))
     const sunny = f.phase,
-      deep = dim(accent, 0.66),
+      deep = dim(accent, 0.62),
+      warm = blend(ground, accent, 0.55),
       russet = hex('a3824a')
     return {
       skin() {
         const { x, y, z, u, t } = o
-        const cloud = fbm(x * 0.5, y * 0.5, z * 0.5),
+        const cloud = fbm(x * 0.42, y * 0.42, z * 0.42),
+          fine = N(x * 9, y * 9, z * 9) - 0.5,
+          speck = N(x * 21, y * 21, z * 21) - 0.5,
           side = 0.5 + 0.5 * cos(u * tau - sunny)
         set(ground)
-        to(hex2.lime, 0.4 * ramp(0.1, -0.35, cloud) + 0.5 * ramp(0.86, 0.99, t))
-        // Red streaks run from the stalk to the eye and merge on the sunny side.
-        const streak = 0.4 * noise(u, t * 0.7, 93, 3) + 0.6 * noise(u + 0.01 * cloud, t, 241, 5)
-        const blush = (0.42 + 0.56 * side + 0.8 * cloud * vary) * ramp(0, 0.16, t) * ramp(1.02, 0.86, t) * (age < 0 ? 0.35 : 1)
-        const red = ramp(0.2, 0.86, blush + (streak - 0.5) * 0.5)
-        to(blend(ground, accent, 0.76), red * 0.92)
-        to(accent, 0.9 * ramp(0.35, 1.05, blush + (streak - 0.5) * 0.7))
-        to(deep, 0.5 * red * ramp(0.56, 0.85, streak + 0.22 * (blush - 0.6)))
-        light(0.98 + 0.1 * cloud)
-        // Russet spreads from the hollow of the stalk in fine rays.
-        const rust = t > 0.5 ? ramp(1.75, 0.65, o.a + 1.1 * (noise(u, 0.3, 31, 3) - 0.5) + 0.8 * cloud) : 0
-        to(russet, 0.72 * rust * (0.7 + 0.6 * N(x * 9, y * 9, z * 9)))
+        to(hex('a9b552'), (0.45 * ramp(0.05, -0.35, cloud) + 0.55 * ramp(0.84, 0.99, t)) * (1 - 0.6 * ripe))
+        // The blush is a wash first. Short broken streaks only show where it thins out.
+        const bent = u + 0.012 * cloud + 0.004 * fine
+        const streak = 0.5 * noise(bent, t * 0.8, 151, 4) + 0.3 * noise(bent, t, 67, 7) + 0.2 * noise(bent, t, 256, 13)
+        const blush = (0.56 + 0.62 * side + 1.15 * cloud * vary) * ramp(-0.03, 0.2, t) * ramp(1.05, 0.88, t) * (1 - 0.62 * unripe)
+        const wash = ramp(0.12, 0.82, blush + 0.3 * (streak - 0.5) + 0.12 * fine)
+        to(warm, 0.85 * wash)
+        to(accent, 0.94 * ramp(0.4, 0.92, blush + 0.55 * (streak - 0.5) + 0.1 * speck))
+        to(deep, 0.5 * ramp(0.95, 1.5, blush + 0.75 * (streak - 0.5) + 0.35 * cloud))
+        light(0.985 + 0.09 * cloud + 0.05 * fine + 0.05 * speck)
+        const rust = t > 0.5 ? ramp(1.55, 0.6, o.a + 0.9 * (noise(u, 0.3, 31, 3) - 0.5) + 0.8 * cloud) : 0
+        to(russet, 0.62 * rust * (0.6 + 0.8 * N(x * 12, y * 12, z * 12)))
         const eyeEnd = ramp(0.06, 0.02, t)
         to(brown, 0.6 * eyeEnd)
-        o.h = 0.008 * cloud + 0.004 * rust * N(x * 14, y * 14, z * 14) - (age > 0 ? 0.03 * abs(fbm(x * 2, y * 0.7, z * 2)) : 0)
-        o.q += 0.07 * cloud + 0.4 * rust + 0.2 * eyeEnd + (age > 0 ? 0.13 : 0)
+        o.h = 0.014 * cloud + 0.0016 * fine + 0.004 * rust * speck - (old ? 0.03 * old * abs(fbm(x * 2, y * 0.7, z * 2)) : 0)
+        // Wax is rubbed thin in places, which breaks up the shine.
+        o.q += 0.05 + 0.16 * ramp(0.42, 0.7, N(x * 1.4 + 5, y * 1.4, z * 1.4)) + 0.06 * fine + 0.35 * rust + 0.2 * eyeEnd + 0.15 * ripe
       },
       marks(pen) {
-        dots(tl, pen, 520, [0.02, 0.055], { ink: hex('dcc08a'), a: 0.55, h: 0.0025, q: 0.1, where: (u, t) => (t > 0.12 && t < 0.88 ? 0.75 : 0.25) })
-        dots(tl, pen, 60, [0.012, 0.03], { ink: soot, a: 0.4 })
-        scuffs(tl, pen, 3, 0.7, 0.05, hex('b08a4c'))
+        dots(tl, pen, 1150, [0.016, 0.048], { ink: hex('e2c596'), a: 0.52, h: 0.0018, q: 0.12, where: (u, t) => (t > 0.1 && t < 0.86 ? 0.9 : 0.4) })
+        dots(tl, pen, 90, [0.012, 0.035], { ink: soot, a: 0.35 })
+        dots(tl, pen, 7, [0.05, 0.13], { ink: hex('8a6a3a'), a: 0.4, q: 0.2 })
+        scuffs(tl, pen, 4, 0.8, 0.045, hex('b08a4c'))
       },
     }
   },
   pear(tl) {
-    const { o, N, fbm, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('7f9a35'), 0.85) : age > 0 ? blend(base, hex('c9a23a'), 0.7) : base
+    const { o, N, fbm, set, to, light, base, accent, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('7f9a35'), 0.85), blend(base, hex('c9a23a'), 0.7))
     const russet = hex('9a713a')
     return {
       skin() {
@@ -332,14 +377,14 @@ const skins = {
       },
       marks(pen) {
         dots(tl, pen, 1500, [0.018, 0.045], { ink: hex('7a5a2c'), a: 0.6, h: 0.002, q: 0.15 })
-        dots(tl, pen, 16 + 30 * max(0, age), [0.04, 0.13], { ink: brown, a: 0.45, q: 0.1 })
+        dots(tl, pen, 16 + 30 * min(1.6, old), [0.04, 0.13], { ink: brown, a: 0.45, q: 0.1 })
         scuffs(tl, pen, 5, 0.9, 0.05, brown)
       },
     }
   },
   peach(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('a9b558'), 0.75) : base,
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('a9b558'), 0.75), base),
       deep = dim(accent, 0.58)
     return {
       skin() {
@@ -350,7 +395,7 @@ const skins = {
         set(ground)
         to(hex2.butter, 0.45 * ramp(-0.05, -0.35, cloud))
         const side = 0.5 + 0.5 * cos(u * tau - f.phase)
-        const blush = ramp(0.2, 1.0, 0.36 + 0.6 * side + 1.05 * cloud * vary + 0.34 * stipple + 0.24 * (noise(u, t, 61, 5) - 0.5)) * (age < 0 ? 0.45 : 1)
+        const blush = ramp(0.2, 1.0, 0.36 + 0.6 * side + 1.05 * cloud * vary + 0.34 * stipple + 0.24 * (noise(u, t, 61, 5) - 0.5)) * (1 - 0.55 * unripe)
         to(accent, blush * 0.9)
         to(deep, 0.62 * ramp(0.72, 1.25, blush + 0.8 * cloud + 0.4 * stipple))
         to(hex('c9ad4e'), 0.7 * ramp(0.9, 0.985, t))
@@ -368,17 +413,17 @@ const skins = {
     }
   },
   orange(tl) {
-    return citrus(tl, { pores: 6000, size: [0.026, 0.052], deep: 0.014, green: 0.22, unripe: '6f9a2e', old: 'c9701a', shade: 'd8660a' })
+    return citrus(tl, { pores: 4200, size: [0.034, 0.075], deep: 0.03, rise: 0.05, grain: 1, green: 0.2, unripe: '6f9a2e', old: 'c9701a', shade: 'd8660a' })
   },
   lemon(tl) {
-    return citrus(tl, { pores: 3000, size: [0.028, 0.06], deep: 0.015, green: 0.4, unripe: '7fa032', old: 'd8a526', shade: 'e0ac12', rough: 0.05 })
+    return citrus(tl, { pores: 2500, size: [0.034, 0.08], deep: 0.032, rise: 0.062, grain: 0.9, green: 0.3, unripe: '7fa032', old: 'd8a526', shade: 'e0ac12', rough: 0.05 })
   },
   lime(tl) {
-    return citrus(tl, { pores: 2800, size: [0.02, 0.042], deep: 0.008, green: 0.2, unripe: '3f6b1f', old: 'c2b340', shade: '426f1c', pale: 0.5 })
+    return citrus(tl, { pores: 2300, size: [0.024, 0.052], deep: 0.016, rise: 0.03, grain: 1.25, green: 0.2, unripe: '3f6b1f', old: 'c2b340', shade: '426f1c', pale: 0.5 })
   },
   banana(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, rng } = tl
-    const ground = age < 0 ? blend(base, hex('86a82e'), 0.9) : age > 0 ? blend(base, hex('d59a22'), 0.55) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, rng } = tl
+    const ground = stage(blend(base, hex('86a82e'), 0.9), blend(base, hex('d59a22'), 0.55))
     const freckle = hex('6a4420')
     return {
       skin() {
@@ -387,29 +432,29 @@ const skins = {
           fibre = noise(u, t, 83, 9) - 0.5
         set(ground)
         light(0.985 + 0.12 * cloud + 0.045 * fibre)
-        to(hex2.lime, (age > 0 ? 0.1 : 0.55) * (ramp(0.76, 0.93, t + 0.1 * cloud) + 0.7 * ramp(0.24, 0.15, t)))
+        to(hex2.lime, (0.55 - 0.45 * ripe) * (ramp(0.76, 0.93, t + 0.1 * cloud) + 0.7 * ramp(0.24, 0.15, t)))
         // The five edges dry out first.
         const ridge = abs(sin(2.5 * tau * u)),
           edge = ramp(0.16, 0.02, ridge)
-        to(freckle, edge * (age > 0 ? 0.75 : 0.32) * ramp(0.42, 0.72, noise(u, t, 40, 27) + 0.2 * cloud) * ramp(0.1, 0.2, t))
-        if (age > 0) to(freckle, 0.8 * ramp(0.07, 0.26, fbm(x * 0.8 + 3, y * 0.5, z * 0.8)))
+        to(freckle, edge * (0.32 + 0.43 * ripe) * ramp(0.42, 0.72, noise(u, t, 40, 27) + 0.2 * cloud) * ramp(0.1, 0.2, t))
+        if (old) to(freckle, 0.8 * ripe * ramp(0.07, 0.26, fbm(x * 0.8 + 3, y * 0.5, z * 0.8)))
         to(accent, 0.95 * ramp(0.15, 0.1, t + 0.05 * fibre))
         to(soot, 0.8 * ramp(0.1, 0.06, t))
         o.h = 0.006 * fibre + 0.02 * cloud
         o.q += 0.09 * cloud + 0.25 * ramp(0.14, 0.1, t)
       },
       marks(pen) {
-        const n = age > 0 ? 900 : age < 0 ? 30 : 300
-        dots(tl, pen, n, [0.018, age > 0 ? 0.17 : 0.085], { ink: freckle, a: 0.75, long: 1.5, where: (u, t) => (t > 0.12 && t < 0.86 ? 0.4 + 0.6 * N(u * 9, t * 9, 3) : 0.1) })
+        const n = round(300 - 270 * unripe + 600 * old)
+        dots(tl, pen, n, [0.018, 0.085 + 0.085 * old], { ink: freckle, a: 0.75, long: 1.5, where: (u, t) => (t > 0.12 && t < 0.86 ? 0.4 + 0.6 * N(u * 9, t * 9, 3) : 0.1) })
         for (let i = 0; i < 9; i++) pen.line(rng(), 0.15 + 0.6 * rng(), 1.57 + 0.5 * (rng() - 0.5), 0.6 + 2 * rng(), 0.035, (k, e) => pen.ink(k, freckle, 0.75 * e))
         scuffs(tl, pen, 5, 0.9, 0.09, freckle)
       },
     }
   },
   pineapple(tl) {
-    const { o, N, fbm, set, to, light, base, accent, age, f } = tl
-    const green = age < 0 ? hex('4f6b33') : hex('6d7433'),
-      gold = age > 0 ? blend(base, hex('a8621f'), 0.5) : base,
+    const { o, N, fbm, set, to, light, base, accent, stage, unripe, ripe, old, f } = tl
+    const green = blend(hex('6d7433'), hex('4f6b33'), unripe),
+      gold = stage(base, blend(base, hex('a8621f'), 0.5)),
       dry = hex('8f7a5c')
     const tone = Float32Array.from({ length: 160 }, tl.rng)
     return {
@@ -422,7 +467,7 @@ const skins = {
           ray = Math.atan2(e.dy, e.dx)
         const d = hypot(e.dx, e.dy * 1.15)
         set(gold)
-        to(green, ramp(0.35, 0.95, 0.24 + 0.42 * t + 0.45 * own + 0.9 * cloud + (age < 0 ? 0.5 : 0) + 0.25 * e.dome))
+        to(green, ramp(0.35, 0.95, 0.24 + 0.42 * t + 0.45 * own + 0.9 * cloud + (0 + 0.5 * unripe) + 0.25 * e.dome))
         light(0.88 + 0.3 * own + 0.3 * fine + 0.12 * e.dome)
         // Dark seams, a puckered field and a dry bract that ends in a small thorn.
         const seam = ramp(0.3, 0, e.edge)
@@ -440,8 +485,8 @@ const skins = {
     }
   },
   mango(tl) {
-    const { o, N, fbm, set, to, light, base, accent, vary, age, f, rng } = tl
-    const ground = age < 0 ? blend(base, hex('6f9438'), 0.85) : age > 0 ? blend(base, hex('dd9420'), 0.7) : base
+    const { o, N, fbm, set, to, light, base, accent, vary, stage, unripe, ripe, old, f, rng } = tl
+    const ground = stage(blend(base, hex('6f9438'), 0.85), blend(base, hex('dd9420'), 0.7))
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -449,16 +494,16 @@ const skins = {
           fine = N(x * 9, y * 9, z * 9) - 0.5
         const side = 0.5 + 0.5 * cos(u * tau - 0.6)
         set(ground)
-        to(hex('8c9c3c'), 0.8 * ramp(0.62, 0.2, side + 0.9 * cloud * vary + 0.35 * t) * (age > 0 ? 0.3 : 1))
-        to(accent, (age < 0 ? 0.35 : 0.92) * ramp(0.62, 1.2, side * 0.85 + 0.45 * t + 1.1 * cloud * vary))
+        to(hex('8c9c3c'), 0.8 * ramp(0.62, 0.2, side + 0.9 * cloud * vary + 0.35 * t) * (1 - 0.7 * ripe))
+        to(accent, (0.92 - 0.57 * unripe) * ramp(0.62, 1.2, side * 0.85 + 0.45 * t + 1.1 * cloud * vary))
         to(dim(accent, 0.6), 0.45 * ramp(1.0, 1.5, side * 0.85 + 0.55 * t + 1.1 * cloud))
         light(0.98 + 0.1 * cloud + 0.03 * fine)
-        o.h = 0.03 * cloud - (age > 0 ? 0.05 * abs(fbm(x * 1.2, y * 0.5, z * 1.2)) : 0)
+        o.h = 0.03 * cloud - (old ? old * 0.05 * abs(fbm(x * 1.2, y * 0.5, z * 1.2)) : 0)
         o.q += 0.1 * cloud + 0.05 * fine
       },
       marks(pen) {
         dots(tl, pen, 1500, [0.024, 0.06], { ink: hex('ecd487'), a: 0.6, h: 0.003, q: 0.08 })
-        dots(tl, pen, 40 + 150 * max(0, age), [0.03, 0.12], { ink: soot, a: 0.55, q: 0.1 })
+        dots(tl, pen, 40 + 150 * min(1.6, old), [0.03, 0.12], { ink: soot, a: 0.55, q: 0.1 })
         // Sap that ran down from the stalk and dried.
         for (let i = 0; i < 3; i++) pen.line(rng(), 0.95, -1.57, 2 + 4 * rng(), 0.09, (k, e) => (pen.ink(k, hex2.umber, 0.32 * e), pen.gloss(k, -0.12 * e)))
         scuffs(tl, pen, 4, 1.6, 0.07, brown)
@@ -466,8 +511,8 @@ const skins = {
     }
   },
   avocado(tl) {
-    const { o, N, fbm, set, to, light, base, accent, vary, age } = tl
-    const ground = age < 0 ? blend(base, hex('4f7030'), 0.85) : age > 0 ? blend(base, hex('211a1a'), 0.8) : base
+    const { o, N, fbm, set, to, light, base, accent, vary, stage, unripe, ripe, old } = tl
+    const ground = stage(blend(base, hex('4f7030'), 0.85), blend(base, hex('211a1a'), 0.8))
     return {
       skin() {
         const { x, y, z, t } = o
@@ -478,7 +523,7 @@ const skins = {
         // Pebbled leather: rounded knobs with narrow creases between them.
         const knob = 1 - abs(2 * b1 - 1) ** 1.3 * 0.7 - abs(2 * b2 - 1) * 0.5
         set(ground)
-        to(hex('4d5a2a'), 0.75 * ramp(-0.02, 0.3, cloud * vary) * (age > 0 ? 0.2 : 1))
+        to(hex('4d5a2a'), 0.75 * ramp(-0.02, 0.3, cloud * vary) * (1 - 0.8 * ripe))
         to(hex('3a2230'), 0.55 * ramp(0.02, -0.3, cloud))
         light(0.78 + 0.5 * knob + 0.12 * (b3 - 0.5))
         to(accent, 0.45 * ramp(0.72, 1, knob) * ramp(0.4, 0.7, b3))
@@ -493,28 +538,36 @@ const skins = {
     }
   },
   coconut(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
+    const { o, N, fbm, set, to, light, accent, vary, stage, base, f } = tl
     // The husk leaves a fresh nut pale. It darkens as it dries.
-    const ground = age < 0 ? blend(base, hex('a9804f'), 0.6) : age > 0 ? dim(base, 0.8) : base
+    const ground = stage(hex('a9804f'), dim(base, 0.72)),
+      straw = blend(accent, hex('d2ab74'), 0.5)
     return {
       skin() {
-        const { x, y, z, u, t } = o
+        const { x, y, z } = o
         const cloud = fbm(x * 0.35, y * 0.35, z * 0.35)
-        // Coir combed from one end to the other in several crossing layers.
-        const lean = 0.05 * cloud + 0.02 * N(x, y * 0.6, z)
-        const long = noise(u + lean, t, 211, 9) - 0.5,
-          thin = noise(u - lean * 1.7 + 0.03 * t, t, 256, 19) - 0.5,
-          mat = N(x * 8, y * 2.2, z * 8) - 0.5
-        const hair = N(x * 17 + 6 * lean, y * 2.4, z * 17) - 0.5,
-          strand = 0.34 * long + 0.36 * thin + 0.42 * hair
+        // Coir is read in space, so its strands keep one thickness from end to end. Three
+        // mats lie over each other, each combed a little off the axis.
+        const w = 1.4 * (N(x * 0.5, y * 0.5, z * 0.5) - 0.5),
+          v = 1.6 * (N(x * 0.8 + 9, y * 0.8, z * 0.8) - 0.5)
+        const mat = (k, long, a) => {
+          const d = N((x + a * y) * k + w, y * long + v, (z - a * y) * k + w)
+          return 1 - abs(2 * d - 1)
+        }
+        const under = mat(8, 0.5, 0.22) ** 2.2,
+          mid = mat(13, 0.62, -0.3) ** 2.6,
+          top = mat(20, 0.9, 0.06) ** 2.8,
+          fuzz = N(x * 19, y * 12, z * 19) - 0.5
+        const strand = 0.36 * under + 0.42 * mid + 0.5 * top
         set(ground)
-        light(0.86 + 0.8 * strand + 0.3 * mat + 0.35 * cloud * vary)
-        to(accent, 0.62 * ramp(0.08, 0.4, strand + 0.25 * mat))
-        to(soot, 0.55 * ramp(-0.06, -0.4, strand + 0.3 * mat))
-        const bald = ramp(0.12, 0.3, fbm(x * 0.4 + 5, y * 0.4, z * 0.4))
-        to(hex('5a3c26'), 0.5 * bald)
-        o.h = (0.085 * strand + 0.05 * mat) * (1 - 0.6 * bald)
-        o.q += 0.05 * strand - 0.1 * bald
+        light(0.62 + 0.72 * strand + 0.34 * fuzz + 0.35 * cloud * vary)
+        to(straw, 0.62 * ramp(0.42, 0.98, strand + 0.2 * fuzz + 0.25 * cloud))
+        to(soot, 0.36 * ramp(0.3, 0.06, strand + 0.15 * fuzz))
+        // Bare shell where the fibre has come off.
+        const bald = ramp(0.16, 0.34, fbm(x * 0.4 + 5, y * 0.4, z * 0.4))
+        to(hex('5a3c26'), 0.45 * bald)
+        o.h = (0.11 * strand + 0.03 * fuzz - 0.05) * (1 - 0.55 * bald)
+        o.q += 0.04 * fuzz - 0.1 * bald
       },
       marks({ stamp, ink, lift, gloss }) {
         // Three germination pores, one of them softer and larger.
@@ -530,8 +583,8 @@ const skins = {
     }
   },
   pomegranate(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('a3a04a'), 0.8) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('a3a04a'), 0.8), base)
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -540,7 +593,7 @@ const skins = {
         set(ground)
         to(hex('e6b85e'), 0.55 * ramp(0, -0.3, cloud))
         const red = 0.62 + 0.3 * cos(u * tau - f.phase) + 1.3 * cloud * vary + 0.3 * (noise(u, t, 57, 5) - 0.5)
-        to(accent, (age < 0 ? 0.4 : 0.93) * ramp(0.12, 0.72, red))
+        to(accent, (0.93 - 0.53 * unripe) * ramp(0.12, 0.72, red))
         to(dim(accent, 0.6), 0.6 * ramp(0.75, 1.3, red))
         light(0.98 + 0.08 * fine + 0.12 * cloud)
         const edge = ramp(0.35, 0.08, rib(f, u)) * ramp(0.2, 0.4, t)
@@ -550,14 +603,14 @@ const skins = {
       },
       marks(pen) {
         dots(tl, pen, 900, [0.025, 0.075], { ink: hex('d9a15c'), a: 0.5, h: 0.004, q: 0.12 })
-        dots(tl, pen, 70 + 80 * max(0, age), [0.05, 0.2], { ink: brown, a: 0.62, h: 0.006, q: 0.2 })
+        dots(tl, pen, 70 + 80 * min(1.6, old), [0.05, 0.2], { ink: brown, a: 0.62, h: 0.006, q: 0.2 })
         scuffs(tl, pen, 9, 1.6, 0.11, hex('8a6238'))
       },
     }
   },
   strawberry(tl) {
-    const { o, fbm, N, set, to, light, base, accent, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('d5dda0'), 0.88) : age > 0 ? dim(base, 0.72) : base
+    const { o, fbm, N, set, to, light, base, accent, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('d5dda0'), 0.88), dim(base, 0.72))
     return {
       skin() {
         const { x, y, z, t } = o
@@ -593,11 +646,11 @@ const skins = {
     }
   },
   watermelon(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f, rng } = tl
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, f, rng } = tl
     const stripes = 10,
       width = Array.from({ length: stripes }, () => 0.2 + 0.07 * rng()),
       sway = Array.from({ length: stripes }, () => rng() * 9)
-    const pale = age < 0 ? blend(base, hex('a9c47a'), 0.4) : base
+    const pale = stage(blend(base, hex('a9c47a'), 0.4), base)
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -635,8 +688,8 @@ const skins = {
     }
   },
   pumpkin(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('6f8436'), 0.8) : age > 0 ? blend(base, hex('b9641e'), 0.6) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('6f8436'), 0.8), blend(base, hex('b9641e'), 0.6))
     const deep = blend(ground, hex('a8420c'), 0.7),
       pale = blend(ground, hex('f0b45a'), 0.75)
     return {
@@ -666,8 +719,8 @@ const skins = {
     }
   },
   butternut(tl) {
-    const { o, N, fbm, noise, set, to, light, base, vary, age } = tl
-    const ground = age < 0 ? blend(base, hex('a9b572'), 0.75) : age > 0 ? blend(base, hex('b9803f'), 0.55) : base
+    const { o, N, fbm, noise, set, to, light, base, vary, stage, unripe, ripe, old } = tl
+    const ground = stage(blend(base, hex('a9b572'), 0.75), blend(base, hex('b9803f'), 0.55))
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -691,18 +744,19 @@ const skins = {
     }
   },
   tomato(tl) {
-    const { o, N, fbm, noise, set, to, light, base, vary, age } = tl
-    const ground = age < 0 ? blend(base, hex('7f9e3a'), 0.93) : age > 0 ? dim(base, 0.84) : base
+    const { o, N, fbm, noise, set, to, light, base, vary, stage, unripe, ripe, old } = tl
+    const ground = stage(blend(base, hex('7f9e3a'), 0.93), dim(base, 0.84))
+    const warm = blend(hex('e2571a'), hex('4f7a2a'), unripe)
     return {
       skin() {
         const { x, y, z, u, t } = o
         const cloud = fbm(x * 0.4, y * 0.4, z * 0.4)
         set(ground)
-        to(age < 0 ? hex('4f7a2a') : hex('e2571a'), 0.45 * ramp(0.02, 0.35, cloud * vary) + 0.75 * ramp(0.8, 0.97, t + 0.12 * cloud))
+        to(warm, 0.45 * ramp(0.02, 0.35, cloud * vary) + 0.75 * ramp(0.8, 0.97, t + 0.12 * cloud))
         to(hex('c9a03a'), 0.35 * ramp(0.945, 0.99, t + 0.05 * (noise(u, 0.4, 41, 3) - 0.5)))
         light(0.98 + 0.12 * cloud)
         to(brown, 0.6 * ramp(0.012, 0.004, t))
-        o.h = 0.012 * cloud - (age > 0 ? 0.06 * abs(fbm(x * 1.1, y * 0.8, z * 1.1)) : 0)
+        o.h = 0.012 * cloud - (old ? old * 0.06 * abs(fbm(x * 1.1, y * 0.8, z * 1.1)) : 0)
         o.q += 0.06 * cloud
       },
       marks(pen) {
@@ -713,8 +767,8 @@ const skins = {
     }
   },
   aubergine(tl) {
-    const { o, N, fbm, noise, set, to, light, base, vary, age } = tl
-    const ground = age < 0 ? blend(base, hex('6a3a6a'), 0.6) : age > 0 ? blend(base, hex('3f2718'), 0.45) : base
+    const { o, N, fbm, noise, set, to, light, base, vary, stage, unripe, ripe, old } = tl
+    const ground = stage(blend(base, hex('6a3a6a'), 0.6), blend(base, hex('3f2718'), 0.45))
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -726,7 +780,7 @@ const skins = {
         // Skin the calyx has covered stays pale.
         to(hex('b59a9a'), 0.7 * ramp(0.79, 0.86, t + 0.05 * streak))
         to(brown, 0.75 * ramp(0.022, 0.008, t))
-        o.h = 0.02 * cloud + 0.006 * streak - (age > 0 ? 0.07 * abs(fbm(x * 1.2, y * 0.35, z * 1.2)) : 0)
+        o.h = 0.02 * cloud + 0.006 * streak - (old ? old * 0.07 * abs(fbm(x * 1.2, y * 0.35, z * 1.2)) : 0)
         o.q += 0.07 * cloud + 0.2 * ramp(0.02, 0.01, t)
       },
       marks(pen) {
@@ -736,8 +790,9 @@ const skins = {
     }
   },
   pepper(tl) {
-    const { o, N, fbm, set, to, light, base, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('3f7a24'), 0.97) : age > 0 ? dim(base, 0.8) : base
+    const { o, N, fbm, set, to, light, base, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('3f7a24'), 0.97), dim(base, 0.8))
+    const warm = blend(hex('e0561a'), hex('6f9c3a'), unripe)
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -745,10 +800,10 @@ const skins = {
           back = rib(f, u)
         set(ground)
         to(dim(ground, 0.72), 0.5 * ramp(0.02, -0.35, cloud * vary) + 0.3 * ramp(0.5, 0.1, back))
-        to(age < 0 ? hex('6f9c3a') : hex('e0561a'), 0.4 * ramp(0.1, 0.4, cloud) + 0.3 * ramp(0.84, 0.96, t))
+        to(warm, 0.4 * ramp(0.1, 0.4, cloud) + 0.3 * ramp(0.84, 0.96, t))
         light(0.99 + 0.08 * cloud)
         to(hex('8a7a3a'), 0.6 * ramp(0.02, 0.005, t))
-        o.h = 0.05 * cloud + 0.018 * (N(x * 1.6, y * 1.1, z * 1.6) - 0.5) - (age > 0 ? 0.08 * abs(fbm(x * 1.3, y * 0.4, z * 1.3)) : 0)
+        o.h = 0.05 * cloud + 0.018 * (N(x * 1.6, y * 1.1, z * 1.6) - 0.5) - (old ? old * 0.08 * abs(fbm(x * 1.3, y * 0.4, z * 1.3)) : 0)
         o.q += 0.06 * cloud
       },
       marks(pen) {
@@ -758,8 +813,8 @@ const skins = {
     }
   },
   cucumber(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, rng } = tl
-    const ground = age < 0 ? blend(base, hex('3f7a2c'), 0.6) : age > 0 ? blend(base, hex('b3a238'), 0.65) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, rng } = tl
+    const ground = stage(blend(base, hex('3f7a2c'), 0.6), blend(base, hex('b3a238'), 0.65))
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -794,8 +849,8 @@ const skins = {
     }
   },
   courgette(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age < 0 ? blend(base, hex('4f8436'), 0.6) : age > 0 ? blend(base, hex('6a6a2c'), 0.5) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(blend(base, hex('4f8436'), 0.6), blend(base, hex('6a6a2c'), 0.5))
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -818,44 +873,41 @@ const skins = {
     }
   },
   maize(tl) {
-    const { o, N, fbm, set, to, light, base, age, f, rng } = tl
-    const rows = 16,
-      ring = 0.47,
-      tone = Float32Array.from({ length: 2048 }, rng),
-      shift = Float32Array.from({ length: rows }, rng)
-    const ground = age < 0 ? blend(base, hex('f0e6a8'), 0.75) : age > 0 ? blend(base, hex('c9821a'), 0.6) : base
+    const { o, N, fbm, set, to, light, stage, old, f } = tl
+    const { own } = kernels(f)
+    const ground = stage(hex('f0e6a8'), hex('c9821a'))
     return {
       skin() {
-        const { x, y, z, u, t, a } = o
-        // Kernels in straight double rows, set like bricks and wedged square by their neighbours.
-        const wind = 0.03 * sin(3 * t + f.phase),
-          c = (((u + wind) % 1) + 1) % 1,
-          i = floor(c * rows) % rows,
-          along = read(f.S, t) / ring + 0.5 * (i % 2) + 0.35 * shift[i],
-          j = floor(along)
-        const own = tone[(i * 131 + j * 17) & 2047],
-          px = abs((c * rows) % 1 - 0.5) * 2,
-          py = abs(along - j - 0.5) * 2
-        const gapX = 1 - px ** 3.4,
-          gapY = 1 - py ** 4.2,
-          dome = sqrt(max(0, gapX * gapY)),
-          small = ramp(0.0, 0.09, t)
-        const cloud = fbm(x * 0.5, y * 0.4, z * 0.5)
+        const { x, y, z, u, t } = o
+        const { n, x: px, y: py } = kernel(f, u, t)
+        const tone = own[n + 3],
+          soft = own[n + 2],
+          sunk = own[n + 1] < 0.3 ? 0.5 + 0.5 * tone : 0
+        // Neighbours press most kernels into rounded blocks. Some stay nearly square.
+        const power = 2.05 + 1.7 * soft ** 2.5,
+          reach = (abs(px * 1.02) ** power + abs(py * 1.05) ** (power * 1.08)) ** (1 / power)
+        const dome = sqrt(max(0, 1 - reach ** 2.4)),
+          small = ramp(0.0, 0.09, t),
+          cloud = fbm(x * 0.5, y * 0.4, z * 0.5),
+          fine = N(x * 11, y * 11, z * 11) - 0.5
         set(ground)
-        light(0.9 + 0.2 * own + 0.14 * cloud)
-        to(hex('fbe38a'), 0.45 * ramp(0.55, 1, dome) * (0.4 + own))
-        to(hex('c47a10'), 0.75 * ramp(0.62, 0.1, dome))
-        to(hex('6f4a10'), 0.6 * ramp(0.3, 0, dome))
-        // The last kernels at the tip did not fill.
+        light(0.86 + 0.26 * tone + 0.16 * cloud + 0.05 * fine - 0.27 * sunk)
+        to(hex('fbe79a'), 0.5 * ramp(0.62, 1, dome) * (0.25 + tone))
+        // Skin thins towards the cob and darkens at the sides.
+        to(hex('cf8a18'), 0.7 * ramp(0.72, 0.25, dome) * (0.75 + 0.5 * sunk))
+        to(hex('6f4a14'), 0.86 * ramp(0.34, 0.02, dome))
+        // A pale crescent marks the germ of some of them.
+        to(hex('fff0bd'), 0.3 * (soft > 0.45 ? 1 : 0) * exp(-(((hypot(px, py + 0.5) - 0.5) / 0.14) ** 2)) * ramp(0.5, 0.8, dome))
         to(hex('e6d59a'), 0.75 * (1 - small))
-        o.h = 0.17 * dome * (0.4 + 0.6 * small) * (0.9 + 0.2 * own) - 0.025 * ramp(0.4, 0, hypot(px, py)) - 0.1 + (age > 0 ? -0.06 * ramp(0.7, 0, hypot(px, py)) : 0)
-        o.q += 0.35 * ramp(0.6, 0.1, dome) + 0.08 * (own - 0.5)
+        const dent = ramp(0.38, 0, hypot(px, py))
+        o.h = (0.2 * dome * (0.4 + 0.6 * small) * (0.8 + 0.4 * tone) - 0.02 * dent * soft - 0.1) * (1 - 0.35 * sunk) - 0.05 * sunk - 0.07 * old * dent
+        o.q += 0.4 * ramp(0.55, 0.1, dome) + 0.1 * (tone - 0.5) + 0.05 * fine
       },
     }
   },
   potato(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, rng } = tl
-    const ground = age < 0 ? blend(base, hex('dbbd7c'), 0.7) : age > 0 ? blend(base, hex('8a8a4a'), 0.35) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, rng } = tl
+    const ground = stage(blend(base, hex('dbbd7c'), 0.7), blend(base, hex('8a8a4a'), 0.35))
     const soil = hex('5a4431')
     return {
       skin() {
@@ -868,9 +920,9 @@ const skins = {
         set(ground)
         light(0.96 + 0.26 * cloud + 0.16 * fine)
         to(accent, 0.26 * ramp(0.55, 0.9, net) + 0.24 * ramp(0.6, 0.9, net2) + 0.3 * ramp(0.08, 0.32, cloud * vary))
-        const dirt = ramp(0.1, 0.34, fbm(x * 0.7 + 4, y * 0.7, z * 0.7 + 2) + 0.24 * fine) * (age < 0 ? 0.3 : 0.75)
+        const dirt = ramp(0.1, 0.34, fbm(x * 0.7 + 4, y * 0.7, z * 0.7 + 2) + 0.24 * fine) * (0.75 - 0.45 * unripe)
         to(soil, 0.62 * dirt)
-        o.h = 0.014 * cloud - 0.008 * ramp(0.5, 0.9, net) + 0.008 * fine + 0.02 * dirt * (0.6 + fine) - (age > 0 ? 0.08 * abs(fbm(x * 1.6, y * 1.1, z * 1.6)) : 0)
+        o.h = 0.014 * cloud - 0.008 * ramp(0.5, 0.9, net) + 0.008 * fine + 0.02 * dirt * (0.6 + fine) - (old ? old * 0.08 * abs(fbm(x * 1.6, y * 1.1, z * 1.6)) : 0)
         o.q += 0.1 * dirt + 0.06 * fine
       },
       marks(pen) {
@@ -894,45 +946,70 @@ const skins = {
     }
   },
   carrot(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, rng } = tl
-    const ground = age < 0 ? blend(base, hex('eda04a'), 0.6) : age > 0 ? blend(base, hex('b5642a'), 0.6) : base
+    const { o, N, fbm, noise, set, to, light, accent, vary, stage, old, rng, f } = tl
+    const ground = stage(hex('eda04a'), hex('a95f2c'))
     return {
       skin() {
         const { x, y, z, u, t } = o
         const cloud = fbm(x * 0.7, y * 0.35, z * 0.7),
           fine = N(x * 9, y * 9, z * 9) - 0.5
         // Growth rings close round the root, broken and never quite level.
-        const wave = o.y * 2.6 + 1.6 * (N(x * 0.9, y * 0.8, z * 0.9) - 0.5),
-          ring = N(3.1 + x * 0.7, wave * 1.4, 7.7 + z * 0.7) - 0.5,
-          thin = N(x * 0.7, y * 9, z * 0.7) - 0.5
+        const wave = y * 1.9 + 1.5 * (N(x * 0.9, y * 0.8, z * 0.9) - 0.5),
+          ring = N(3.1 + x * 0.6, wave * 1.3, 7.7 + z * 0.6) - 0.5,
+          crack = 1 - abs(2 * N(9 + x * 0.8, wave * 2.3, 1.7 + z * 0.8) - 1),
+          thin = N(x * 0.7, y * 9, z * 0.7) - 0.5,
+          skin = N(x * 5, y * 2.4, z * 5) - 0.5
+        const slit = ramp(0.86, 0.99, crack) * ramp(0.42, 0.6, N(x * 0.8 + 4, y * 1.7, z * 0.8))
         set(ground)
-        light(0.98 + 0.22 * cloud * vary + 0.07 * fine)
-        to(hex('b0501a'), 0.4 * ramp(0, -0.35, ring + 0.5 * thin))
-        to(hex('f2a254'), 0.3 * ramp(0.05, 0.4, ring + 0.6 * cloud))
-        to(hex('7f7a34'), 0.75 * ramp(0.93, 0.985, t + 0.1 * cloud))
-        to(hex('8a4a1a'), 0.4 * ramp(0.12, 0.02, t))
-        o.h = 0.022 * ring + 0.02 * thin + 0.006 * fine - (age > 0 ? 0.05 * abs(noise(u, t, 23, 3) - 0.5) : 0)
-        o.q += 0.1 * cloud + 0.06 * fine
+        light(0.97 + 0.26 * cloud * vary + 0.08 * fine + 0.08 * skin)
+        to(hex('b8571c'), 0.42 * ramp(0, -0.35, ring + 0.5 * thin))
+        to(hex('f0a765'), 0.42 * ramp(0.05, 0.4, ring + 0.6 * cloud))
+        to(hex('8a451a'), 0.55 * slit)
+        // Pale film where the skin was rubbed when it was washed.
+        to(hex('f3c79a'), 0.36 * ramp(0.12, 0.34, fbm(x * 1.1 + 3, y * 0.8, z * 1.1) + 0.2 * fine))
+        // The thin end never coloured up, and green light reached the shoulder.
+        const tip = 1 - min(1, y / (0.2 * f.top))
+        to(hex('ecd3a4'), 0.85 * ramp(0.12, 0.85, tip + 0.3 * cloud))
+        to(hex('8d8a3e'), 0.62 * ramp(0.9, 0.975, t + 0.09 * cloud + 0.05 * thin))
+        // A dark corky rim holds the stub of the leaves.
+        const rim = o.a / f.wide
+        if (t > 0.9) {
+          to(hex('3f3022'), 0.88 * ramp(0.44, 0.33, rim + 0.05 * fine + 0.04 * sin(u * 40)))
+          to(accent, 0.7 * ramp(0.2, 0.1, rim))
+        }
+        o.h = 0.035 * ring + 0.022 * thin + 0.006 * fine + 0.012 * skin - 0.05 * slit - (old ? 0.07 * old * abs(noise(u, t, 23, 3) - 0.5) : 0)
+        o.q += 0.1 * cloud + 0.06 * fine + 0.12 * slit + (t > 0.9 ? 0.25 * ramp(0.44, 0.33, rim) : 0)
       },
       marks(pen) {
-        // Short level scars where side roots came out.
-        for (let i = 0; i < 90; i++) {
-          const [u, t] = pen.spread(i, 90),
-            size = 0.12 + 0.3 * rng()
+        // Level grooves where side roots came out: a dark cleft under a swollen lip.
+        for (let i = 0; i < 135; i++) {
+          const [u, t] = pen.spread(i, 135),
+            size = (0.24 + 0.6 * rng() ** 1.6) * (0.45 + 0.55 * t),
+            deep = 0.5 + 0.7 * rng(),
+            thick = 0.034 + 0.024 * rng(),
+            sag = 0.09 * (rng() - 0.5)
+          if (t > 0.94) continue
           pen.stamp(u, t, size, (k, e, dx, dy, y) => {
-            const a = exp(-((dy / 0.035) ** 2)) * ramp(1, 0.5, abs(dx) / size)
-            pen.ink(k, hex('7a3f16'), 0.68 * a)
-            pen.lift(k, y, -0.045 * a + 0.02 * exp(-(((dy - 0.08) / 0.05) ** 2)) * ramp(1, 0.4, abs(dx) / size))
+            const x = dx / size,
+              d = dy - sag * x * x - 0.03 * size * sin(5 * x + i),
+              ends = ramp(1, 0.35, abs(x))
+            const a = exp(-((d / thick) ** 2)) * ends * deep,
+              lip = exp(-(((d - 2.6 * thick) / (1.7 * thick)) ** 2)) * ends * deep
+            pen.ink(k, hex('6e3413'), 0.72 * a)
+            pen.ink(k, hex('f4b47a'), 0.24 * lip)
+            pen.lift(k, y, -0.085 * a + 0.034 * lip)
+            pen.gloss(k, 0.18 * a)
           })
         }
-        dots(tl, pen, 60, [0.04, 0.12], { ink: hex('6b4a2e'), a: 0.4, q: 0.1 })
+        dots(tl, pen, 80, [0.03, 0.1], { ink: hex('6b4a2e'), a: 0.42, q: 0.1 })
+        scuffs(tl, pen, 7, 2.4, 0.06, hex('f0bd8c'))
       },
     }
   },
   beetroot(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age } = tl
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old } = tl
     const soil = hex('6a5140')
-    const ground = age < 0 ? blend(base, accent, 0.5) : base
+    const ground = stage(blend(base, accent, 0.5), base)
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -955,8 +1032,8 @@ const skins = {
     }
   },
   onion(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, rng } = tl
-    const ground = age < 0 ? blend(base, hex('d9c48a'), 0.6) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, rng } = tl
+    const ground = stage(blend(base, hex('d9c48a'), 0.6), base)
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -978,13 +1055,13 @@ const skins = {
       },
       marks(pen) {
         for (let i = 0; i < 11; i++) pen.line(rng(), 0.2 + 0.5 * rng(), 1.57, 1 + 2.4 * rng(), 0.022, (k, e, dx, dy, y) => (pen.ink(k, hex2.umber, 0.6 * e), pen.lift(k, y, -0.012 * e)))
-        dots(tl, pen, 40 + 120 * max(0, age), [0.03, 0.13], { ink: soot, a: 0.35, q: 0.1 })
+        dots(tl, pen, 40 + 120 * min(1.6, old), [0.03, 0.13], { ink: soot, a: 0.35, q: 0.1 })
       },
     }
   },
   garlic(tl) {
-    const { o, N, fbm, noise, set, to, light, base, accent, vary, age, f } = tl
-    const ground = age > 0 ? blend(base, hex('cdb98a'), 0.6) : base
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe, ripe, old, f } = tl
+    const ground = stage(base, blend(base, hex('cdb98a'), 0.6))
     return {
       skin() {
         const { x, y, z, u, t } = o
@@ -995,7 +1072,7 @@ const skins = {
         set(ground)
         light(0.985 + 0.09 * line + 0.1 * fine + 0.07 * cloud)
         // Violet veins fade out over the paper.
-        to(accent, (0.6 * ramp(0.08, 0.4, line + 0.35 * fine + 0.55 * cloud * vary) + 0.12) * ramp(0.98, 0.5, t) * (age < 0 ? 1.2 : 0.8))
+        to(accent, (0.6 * ramp(0.08, 0.4, line + 0.35 * fine + 0.55 * cloud * vary) + 0.12) * ramp(0.98, 0.5, t) * (0.8 + 0.4 * unripe))
         to(hex('b59a72'), 0.4 * ramp(0.45, 0.05, rib(f, u)) * ramp(0.12, 0.3, t) * ramp(0.85, 0.6, t))
         to(hex('b89c6c'), 0.75 * ramp(0.14, 0.045, t + 0.05 * line) + 0.55 * ramp(0.8, 1, t + 0.1 * line))
         const flake = ramp(0.0, 0.2, fbm(x * 0.7 + 3, y * 0.5, z * 0.7) - 0.09)
@@ -1004,14 +1081,236 @@ const skins = {
         o.q += 0.1 * cloud + 0.12 * flake
       },
       marks(pen) {
-        dots(tl, pen, 24 + 60 * max(0, age), [0.03, 0.12], { ink: hex('8a6c4a'), a: 0.4 })
+        dots(tl, pen, 24 + 60 * min(1.6, old), [0.03, 0.12], { ink: hex('8a6c4a'), a: 0.4 })
         scuffs(tl, pen, 6, 1.4, 0.05, hex('a88a62'))
+      },
+    }
+  },
+  kiwi(tl) {
+    const { o, N, fbm, set, to, light, accent, vary, stage } = tl
+    const ground = stage(hex('8d8a4a'), hex('4f3820'))
+    return {
+      skin() {
+        const { x, y, z, t } = o
+        const cloud = fbm(x * 0.6, y * 0.6, z * 0.6),
+          fuzz = 0.55 * (1 - abs(2 * N(x * 24, y * 9, z * 24) - 1)) + 0.45 * N(x * 15 + 4, y * 5, z * 15),
+          fine = N(x * 21, y * 21, z * 21) - 0.5
+        set(ground)
+        light(0.8 + 0.34 * cloud * vary + 0.3 * fuzz + 0.16 * fine)
+        to(accent, 0.3 * ramp(0.6, 0.95, fuzz))
+        to(hex('6f7a3c'), 0.3 * ramp(0.05, 0.35, cloud))
+        to(brown, 0.6 * (ramp(0.95, 0.99, t) + ramp(0.05, 0.02, t)))
+        o.h = 0.018 * fuzz + 0.01 * fine + 0.02 * cloud
+        o.q += 0.05 * fine
+      },
+      marks(pen) {
+        dots(tl, pen, 260, [0.02, 0.05], { ink: hex('4a3319'), a: 0.5, h: 0.004 })
+      },
+    }
+  },
+  dragon(tl) {
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage } = tl
+    const ground = stage(hex('7f9f3c'), hex('8d2a48'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const cloud = fbm(x * 0.4, y * 0.4, z * 0.4),
+          fine = N(x * 8, y * 8, z * 8) - 0.5,
+          line = noise(u, t, 47, 5) - 0.5
+        set(ground)
+        to(hex('ea5a92'), 0.55 * ramp(-0.02, 0.35, cloud * vary + 0.4 * line))
+        to(dim(base, 0.7), 0.4 * ramp(0, -0.35, cloud))
+        to(accent, 0.55 * ramp(0.88, 0.99, t))
+        light(0.97 + 0.08 * fine + 0.1 * line)
+        o.h = 0.03 * cloud + 0.02 * line + 0.005 * fine
+        o.q += 0.1 * cloud + 0.05 * fine
+      },
+      marks(pen) {
+        dots(tl, pen, 420, [0.02, 0.06], { ink: hex('f3a3bf'), a: 0.35 })
+        scuffs(tl, pen, 6, 1.4, 0.06, hex('9a6a4a'))
+      },
+    }
+  },
+  lychee(tl) {
+    const { o, N, fbm, set, to, light, base, accent, vary, stage, f } = tl
+    const ground = stage(hex('9da04a'), hex('6a3a26'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const e = eye(f, u, t),
+          cloud = fbm(x * 0.9, y * 0.9, z * 0.9),
+          fine = N(x * 14, y * 14, z * 14) - 0.5,
+          tip = ramp(0.16, 0.03, hypot(e.dx, e.dy))
+        set(ground)
+        to(accent, 0.55 * ramp(0.02, 0.36, cloud * vary) + 0.35 * ramp(0.09, 0, e.edge))
+        to(dim(base, 0.62), 0.5 * ramp(0.05, -0.3, cloud))
+        light(0.86 + 0.24 * e.dome + 0.16 * fine)
+        to(hex('5a2620'), 0.6 * tip)
+        o.h = 0.06 * sqrt(e.dome) + 0.035 * tip + 0.008 * fine - 0.05
+        o.q += 0.08 * fine + 0.1 * (1 - e.dome)
+      },
+    }
+  },
+  fig(tl) {
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, unripe } = tl
+    const ground = stage(hex('7f9a48'), hex('2a1c22'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const cloud = fbm(x * 0.55, y * 0.4, z * 0.55),
+          line = 0.6 * noise(u + 0.01 * cloud, t, 41, 2) + 0.4 * noise(u, t, 97, 4) - 0.5,
+          fine = N(x * 9, y * 9, z * 9) - 0.5
+        set(ground)
+        // Ribs stay green longest, near the neck most of all.
+        to(accent, (0.75 - 0.3 * unripe) * ramp(0.05, 0.5, line + 0.9 * (t - 0.62) + 0.5 * cloud * vary))
+        to(dim(base, 0.6), 0.4 * ramp(0.02, -0.35, line + cloud))
+        // Bloom dulls the skin unevenly.
+        to(hex('8c86a0'), 0.24 * ramp(-0.1, 0.3, cloud + 0.4 * fine))
+        light(0.97 + 0.1 * fine)
+        to(hex('a8553f'), 0.7 * ramp(0.035, 0.012, t))
+        o.h = 0.035 * line + 0.02 * cloud + 0.004 * fine
+        o.q += 0.12 * cloud + 0.05 * fine
+      },
+      marks(pen) {
+        dots(tl, pen, 620, [0.018, 0.045], { ink: hex('c9b9a4'), a: 0.6, h: 0.003 })
+        for (let i = 0; i < 9; i++) pen.line(tl.rng(), 0.25 + 0.4 * tl.rng(), 1.57, 0.6 + 1.1 * tl.rng(), 0.03, (k, e, dx, dy, y) => (pen.ink(k, hex('d9b9a0'), 0.45 * e), pen.lift(k, y, -0.02 * e)))
+      },
+    }
+  },
+  grapes(tl) {
+    const { o, N, fbm, set, to, light, base, accent, vary, stage, f } = tl
+    const dark = base[0] + base[1] < 160,
+      ground = stage(hex('8da84a'), dark ? hex('3a2420') : hex('b58f45'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const cloud = fbm(x * 0.7, y * 0.7, z * 0.7),
+          fine = N(x * 9, y * 9, z * 9) - 0.5
+        set(ground)
+        to(dark ? hex('6a2a4a') : hex('d3cf7c'), 0.5 * ramp(0, 0.35, cloud * vary))
+        // Light passes the rim of a berry, and wax greys the rest.
+        to(dark ? hex('8f8fb0') : hex('dfe3b4'), (dark ? 0.42 : 0.24) * ramp(-0.4, 0.45, cloud + 0.35 * fine + 0.2 * cos(u * tau)))
+        to(brown, 0.7 * ramp(0.035, 0.012, t) + 0.35 * ramp(0.95, 0.99, t))
+        light(0.98 + 0.05 * fine)
+        o.h = 0.004 * cloud
+        o.q += 0.2 * ramp(-0.12, 0.25, cloud) + 0.05 * fine
+      },
+      marks(pen) {
+        dots(tl, pen, 90, [0.014, 0.035], { ink: brown, a: 0.35 })
+      },
+    }
+  },
+  chilli(tl) {
+    const { o, N, fbm, noise, set, to, light, vary, stage, old } = tl
+    const ground = stage(hex('3f7a24'), hex('5f140f'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const cloud = fbm(x * 0.9, y * 0.4, z * 0.9),
+          line = noise(u, t, 31, 4) - 0.5
+        set(ground)
+        to(dim(ground, 0.66), 0.5 * ramp(0, -0.35, cloud * vary))
+        to(hex('e0501c'), 0.3 * ramp(0.1, 0.4, cloud + 0.3 * line) * (1 - tl.unripe))
+        light(0.99 + 0.07 * line)
+        o.h = 0.02 * cloud + 0.012 * line - (old ? 0.05 * old * abs(fbm(x * 2.4, y * 0.5, z * 2.4)) : 0)
+        o.q += 0.06 * cloud
+      },
+      marks(pen) {
+        dots(tl, pen, 160, [0.01, 0.022], { ink: hex('f08a5a'), a: 0.25 })
+        scuffs(tl, pen, 4, 1.2, 0.03, hex('b98a5a'))
+      },
+    }
+  },
+  beanpod(tl) {
+    const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, f } = tl
+    const ground = stage(hex('7fae45'), hex('b3a05c'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const cloud = fbm(x * 1.2, y * 0.6, z * 1.2),
+          fine = N(x * 15, y * 9, z * 15) - 0.5,
+          line = noise(u, t, 37, 6) - 0.5
+        // The seeds swell the pod one behind the other, and a seam runs down each edge.
+        const c = (t - 0.12) * 9.5,
+          bean = c > 0 && c < 7.4 ? cos((c - floor(c) - 0.5) * PI) : 0
+        const seam = exp(-((sin(u * tau) / 0.09) ** 2))
+        set(ground)
+        light(0.93 + 0.3 * cloud * vary + 0.1 * fine + 0.12 * line + 0.1 * bean)
+        to(accent, 0.45 * seam + 0.25 * ramp(0.06, 0.01, t))
+        to(dim(base, 0.7), 0.25 * ramp(0.2, 0, bean) * ramp(0.1, 0.2, t))
+        o.h = 0.05 * bean + 0.02 * seam + 0.006 * fine + 0.008 * line
+        o.q += 0.08 * cloud + 0.06 * fine
+      },
+      marks(pen) {
+        dots(tl, pen, 120, [0.012, 0.03], { ink: hex('7a6a34'), a: 0.4 })
+        scuffs(tl, pen, 4, 1, 0.03, hex('a9995c'))
+      },
+    }
+  },
+  leek(tl) {
+    const { o, N, fbm, noise, set, to, light, accent, vary, stage } = tl
+    const ground = stage(hex('dfe8bf'), hex('d9cc9a'))
+    return {
+      skin() {
+        const { x, y, z, u, t } = o
+        const cloud = fbm(x * 0.6, y * 0.25, z * 0.6),
+          line = noise(u, t, 71, 1) - 0.5,
+          fine = noise(u + 0.003 * cloud, t, 211, 3) - 0.5
+        set(ground)
+        light(0.97 + 0.1 * line + 0.09 * fine + 0.06 * cloud)
+        to(hex('b9cf84'), 0.8 * ramp(0.48, 0.78, t + 0.12 * cloud * vary + 0.08 * line))
+        to(accent, 0.72 * ramp(0.72, 1.02, t + 0.12 * cloud + 0.1 * line))
+        // The edge of the outer sheath runs up the shaft.
+        const edge = abs(u - 0.31 - 0.05 * sin(5 * t))
+        light(1 - 0.16 * exp(-((edge / 0.006) ** 2)))
+        to(hex('b59a6c'), 0.6 * ramp(0.12, 0.05, t + 0.03 * line))
+        o.h = 0.02 * line + 0.01 * fine - 0.03 * exp(-((edge / 0.007) ** 2))
+        o.q += 0.1 * cloud
+      },
+      marks(pen) {
+        dots(tl, pen, 40, [0.02, 0.07], { ink: hex('8a7a5a'), a: 0.35 })
+        scuffs(tl, pen, 5, 2, 0.05, hex('c9b98a'))
+      },
+    }
+  },
+  mushroom(tl) {
+    const { o, N, fbm, noise, set, to, light, accent, vary, stage } = tl
+    const ground = stage(hex('f6f1e8'), hex('b59674'))
+    return {
+      skin() {
+        const { x, y, z, u, t, a } = o
+        const cloud = fbm(x * 0.8, y * 0.8, z * 0.8),
+          fine = N(x * 9, y * 9, z * 9) - 0.5,
+          silk = noise(u, t, 113, 5) - 0.5
+        set(ground)
+        light(0.97 + 0.1 * cloud * vary + 0.05 * fine)
+        const under = y > 2.3 && y < 2.75 && a > 0.95 && a < 2.5,
+          cap = ramp(2.6, 3, y)
+        if (under) {
+          // Gills stand close together under the cap.
+          const gill = 0.5 + 0.5 * sin(u * tau * 78)
+          to(accent, ramp(0.95, 1.1, a) * ramp(2.5, 2.3, a) * (0.6 + 0.4 * gill))
+          o.h = -0.07 * gill
+          o.q += 0.1
+        } else {
+          // Flat scales tear up on the cap, fibres run up the stem.
+          const scale = ramp(0.5, 0.95, 0.6 * N(x * 2.6, y * 2.6, z * 2.6) + 0.55 * N(x * 8, y * 8, z * 8)) * cap
+          to(hex('c4a47e'), 0.5 * scale + 0.25 * cap * ramp(3.6, 5, y))
+          to(hex('b3916a'), 0.7 * ramp(0.5, 0.1, y + 0.4 * silk))
+          light(1 + 0.12 * silk * (1 - cap))
+          o.h = 0.014 * scale + 0.012 * silk * (1 - cap) + 0.005 * fine
+          o.q += 0.06 * fine
+        }
+      },
+      marks(pen) {
+        dots(tl, pen, 60, [0.02, 0.07], { ink: hex('a98660'), a: 0.35 })
+        dots(tl, pen, 16, [0.05, 0.14], { ink: hex('6b4f36'), a: 0.4, where: (u, t) => (t < 0.2 ? 1 : 0.1) })
       },
     }
   },
   // Here the skin is a single leaf, seen from both sides, with a stout midrib.
   cabbage(tl) {
-    const { o, N, fbm, noise, crack, set, to, light, age } = tl
+    const { o, N, fbm, noise, crack, set, to, light, stage, unripe, ripe, old } = tl
     return {
       skin() {
         const { u, t } = o
@@ -1028,12 +1327,12 @@ const skins = {
         const web = exp(-crack(u + 0.006 * warp, t, 34, 22) * 9),
           web2 = exp(-crack(u, t + 0.01 * warp, 84, 56) * 8)
         // The leaves carry their own green. A young head is brighter and more yellow.
-        set(age < 0 ? [240, 250, 186] : [236, 240, 226])
+        set([236 + 4 * unripe, 240 + 10 * unripe, 226 - 40 * unripe])
         light(0.9 + 0.16 * cloud + 0.05 * fine)
         const vein = max(mid, side * 0.85, 0.46 * web, 0.22 * web2)
         to([255, 255, 246], 0.85 * vein)
         light(1 - 0.09 * (1 - vein))
-        if (age > 0) to([196, 176, 110], 0.7 * ramp(0.7, 1, max(x, t) + 0.3 * warp))
+        if (old) to([196, 176, 110], 0.7 * ripe * ramp(0.7, 1, max(x, t) + 0.3 * warp))
         o.h = 0.22 * mid + 0.13 * side + 0.05 * web + 0.02 * web2 + 0.05 * cloud
         o.q += 0.1 * cloud - 0.05 * vein
       },
@@ -1041,30 +1340,36 @@ const skins = {
   },
   // One small head of tight flower buds, used by them all.
   broccoli(tl) {
-    const { o, N, fbm, set, to, light, base, accent, age, f } = tl
-    const ground = age > 0 ? blend(base, hex('a9a03a'), 0.65) : age < 0 ? blend(base, hex('4f8040'), 0.4) : base
+    const { o, N, fbm, set, to, light, base, accent, stage, unripe } = tl
+    const ground = stage(hex('4f8040'), hex('b5a53a'))
     return {
       skin() {
         const { x, y, z, t } = o
-        const cloud = fbm(x * 0.7, y * 0.7, z * 0.7)
-        set(dim(ground, 0.6))
-        to(accent, 0.6 * ramp(0.4, 0.05, t))
-        light(0.9 + 0.5 * cloud)
-        o.h = -0.06
+        const cloud = fbm(x * 0.9, y * 0.9, z * 0.9),
+          gap = N(x * 2.6, y * 2.6, z * 2.6)
+        set(dim(ground, 0.5))
+        to(accent, 0.7 * ramp(0.42, 0.06, t))
+        light(0.85 + 0.5 * cloud + 0.3 * (gap - 0.5))
+        o.h = -0.05
+        o.q += 0.08
       },
       marks({ spread, stamp, ink, lift }) {
-        const count = 2100,
-          bright = blend(ground, accent, 0.45)
+        // Buds sit in small rosettes: tight and blue-green on top, looser and yellower between.
+        const count = 4300,
+          bright = blend(ground, accent, 0.55),
+          cool = blend(ground, hex('5a7f78'), 0.35 * (1 - unripe))
         for (let i = 0; i < count; i++) {
-          const [u, t] = spread(i, count, 0.8)
-          if (t < 0.18) continue
-          const size = 0.105 + 0.03 * tl.rng(),
-            own = 0.72 + 0.5 * tl.rng(),
-            c = blend(dim(ground, own), bright, 0.3 * tl.rng())
+          const [u, t] = spread(i, count, 1)
+          if (t < 0.2) continue
+          const a = u * tau,
+            group = N(3 + 5 * cos(a) * sin(PI * t), 9 * t, 3 + 5 * sin(a) * sin(PI * t))
+          const size = 0.052 + 0.05 * tl.rng() ** 1.4,
+            own = 0.72 + 0.42 * tl.rng() + 0.5 * (group - 0.5),
+            c = blend(blend(dim(ground, own), dim(cool, own), tl.rng()), bright, 0.42 * tl.rng() ** 2)
           stamp(u, t, size, (k, e, dx, dy, y) => {
             const dome = sqrt(max(0, 1 - e * e))
-            ink(k, dim(c, 0.62 + 0.5 * dome), ramp(1, 0.8, e))
-            lift(k, y, 0.085 * dome)
+            ink(k, dim(c, 0.58 + 0.56 * dome), ramp(1, 0.75, e))
+            lift(k, y, size * 0.8 * dome * (0.6 + group))
           })
         }
       },
@@ -1088,32 +1393,43 @@ function scuffs({ rng, vary }, { line, ink, lift, gloss }, count, long, size, c,
     })
 }
 
-// Oil glands lie under the peel and leave a pit over each of them.
+// Oil glands swell and sink under a leathery peel.
 function citrus(tl, look) {
-  const { o, N, fbm, noise, set, to, light, base, accent, vary, age } = tl
-  const ground = age < 0 ? blend(base, hex(look.unripe), 0.85) : age > 0 ? blend(base, hex(look.old), 0.65) : base,
-    deep = blend(ground, hex(look.shade), 0.9)
+  const { o, N, fbm, noise, set, to, light, base, accent, vary, stage, old, f } = tl
+  const ground = stage(hex(look.unripe), hex(look.old)),
+    deep = blend(ground, hex(look.shade), 0.9),
+    glow = blend(ground, cream, 0.22),
+    grain = look.grain
   return {
     skin() {
       const { x, y, z, u, t } = o
       const cloud = fbm(x * 0.45, y * 0.45, z * 0.45),
-        bump = N(x * 2.3, y * 2.3, z * 2.3) - 0.5,
-        fine = N(x * 13, y * 13, z * 13) - 0.5
+        bump = N(x * 1.5, y * 1.5, z * 1.5) - 0.5,
+        // Cushions between the glands at two scales, and a grain finer than both.
+        pad = N(x * 4.6 * grain, y * 4.6 * grain, z * 4.6 * grain) - 0.5,
+        pebble = N(x * 9 * grain + 7, y * 9 * grain, z * 9 * grain) - 0.5,
+        fine = N(x * 19, y * 19, z * 19) - 0.5
+      const net = abs(2 * N(x * 6.4 * grain, y * 6.4 * grain + 3, z * 6.4 * grain) - 1)
       set(ground)
-      to(deep, 0.6 * ramp(0, 0.34, cloud * vary))
+      to(deep, 0.6 * ramp(0, 0.34, cloud * vary) + 0.2 * ramp(0.05, -0.3, pad + 0.6 * pebble))
+      to(glow, 0.5 * ramp(0.05, 0.4, pad + 0.5 * pebble))
       if (look.pale) to(accent, look.pale * ramp(-0.02, -0.34, cloud * vary))
       to(accent, look.green * (ramp(0.86, 0.99, t + 0.15 * cloud) + 0.6 * ramp(0.1, 0.02, t)))
-      light(0.99 + 0.08 * bump + 0.04 * fine)
-      const fold = ramp(0.86, 0.97, t) * (noise(u, 0.5, 13, 2) - 0.5) + ramp(0.12, 0.03, t) * (noise(u, 0.2, 11, 2) - 0.5)
-      o.h = 0.02 * bump + 0.05 * fold + 0.02 * cloud - (age > 0 ? 0.05 * abs(fbm(x * 1.4, y * 1.4, z * 1.4)) : 0)
-      o.q += 0.08 * cloud + 0.05 * fine
+      light(0.985 + 0.08 * bump + 0.1 * pad + 0.09 * pebble + 0.05 * fine)
+      // Folds run out from the stalk and darken where they are deepest.
+      const fold = crease(f, u, t) / 0.05,
+        thin = ramp(0.8, 0.95, t) * (noise(u, 0.5, 29, 2) - 0.5) + ramp(0.12, 0.03, t) * (noise(u, 0.2, 23, 2) - 0.5)
+      to(dim(deep, 0.72), 0.42 * min(1, fold))
+      o.h = 0.03 * bump + look.rise * (0.55 * pad + 0.42 * pebble - 0.14 * (1 - net) ** 2 + 0.13 * fine) + 0.06 * thin - 0.03 * fold - (old ? 0.06 * old * abs(fbm(x * 1.4, y * 1.4, z * 1.4)) : 0)
+      o.q += 0.08 * cloud - 0.1 * pad + 0.08 * fine + 0.12 * min(1, fold)
     },
     marks(pen) {
-      dots(tl, pen, look.pores, look.size, { ink: dim(deep, 0.86), a: 0.34, h: -look.deep, q: 0.06 })
-      // The few large glands show as paler freckles.
-      dots(tl, pen, look.pores / 9, [look.size[0], look.size[1] * 0.8], { ink: blend(ground, cream, 0.5), a: 0.3 })
-      dots(tl, pen, 22, [0.025, 0.07], { ink: brown, a: 0.45, q: 0.1 })
-      scuffs(tl, pen, 3, 0.7, 0.035, hex('b8935a'))
+      dots(tl, pen, look.pores, look.size, { ink: dim(deep, 0.8), a: 0.3, h: -look.deep, q: 0.08 })
+      // Between them the peel is stippled with many smaller pits.
+      dots(tl, pen, look.pores * 1.3, [look.size[0] * 0.55, look.size[0]], { ink: dim(deep, 0.9), a: 0.22, h: -look.deep * 0.45 })
+      dots(tl, pen, look.pores / 7, [look.size[0], look.size[1] * 0.8], { ink: glow, a: 0.42, h: look.deep * 0.3 })
+      dots(tl, pen, 26, [0.025, 0.08], { ink: brown, a: 0.45, q: 0.1 })
+      scuffs(tl, pen, 4, 0.8, 0.035, hex('b8935a'))
     },
   }
 }

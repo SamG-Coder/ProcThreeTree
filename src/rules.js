@@ -2325,6 +2325,7 @@ export const options = {
   planes: Object.keys(cardLayouts),
   patchCards: ['off', 'on'],
   spines: ['mesh', 'texture'],
+  produceCut: ['whole', 'half', 'across', 'wedge', 'slice'],
   baseRoots: ['on', 'off'],
   detail: ['balanced', 'closeup'],
   shape: [

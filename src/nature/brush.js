@@ -57,7 +57,8 @@ export function makeBrush(batch, p, m, rng) {
       }
       if (wrap) seams.push(start + j * (cols + 1), start + j * (cols + 1) + cols)
     }
-    if (capped) poles.push([start, cols], [start + rows * (cols + 1), cols])
+    if (capped && capped !== 'end') poles.push([start, cols])
+    if (capped && capped !== 'start') poles.push([start + rows * (cols + 1), cols])
   }
   // Parallel transport prevents a sudden half turn near the vertical on elbowed stems.
   function sweep(
@@ -261,7 +262,8 @@ export function makeBrush(batch, p, m, rng) {
       cy = p.mount ? 0 : min.y,
       cx = p.mount ? 0 : (min.x + max.x) / 2,
       cz = p.mount ? 0 : (min.z + max.z) / 2
-    const s = p.height / (max.y - min.y)
+    // A piece that was cut or stretched keeps the scale of the whole one.
+    const s = brush.scale ?? p.height / (max.y - min.y)
     const scale = s * p.spread * (p.variant === 'compact' ? 0.67 : p.variant === 'spreading' ? 1.42 : 1)
     for (let i = 0; i < pos.count; i++) {
       const y = (pos.getY(i) - cy) * s
@@ -290,7 +292,7 @@ export function makeBrush(batch, p, m, rng) {
     g.lodGrids = Uint16Array.from(grids)
     return { foliage: g, leaves: grids.length / 3 }
   }
-  return {
+  const brush = {
     patch,
     stem,
     sweep,
@@ -309,4 +311,5 @@ export function makeBrush(batch, p, m, rng) {
     m,
     p,
   }
+  return brush
 }

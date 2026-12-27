@@ -12,10 +12,12 @@ import {
   sceneryCatalog,
 } from '../src/index.js'
 import { cells } from '../src/nature/produce.js'
-import { produceGroups } from '../src/nature/produce-catalog.js'
+import { figure, kernel, kernelPlace, kernelRows } from '../src/nature/produce-shape.js'
+import { produceCuts, produceGroups, produceLimits, produceSettings } from '../src/nature/produce-catalog.js'
 import { nature } from '../src/nature/catalog.js'
 import { collections } from '../editor/catalog.js'
 import { plantProject, readProject } from '../editor/projects.js'
+import { partKey } from '../editor/parts.js'
 
 const build = (species, input) => grow(rules({ species, ...input })).foliage
 
@@ -52,7 +54,7 @@ function shell(g) {
 }
 
 test('produce has its own kind, groups and stable IDs', () => {
-  assert.equal(produceCatalog.length, 29)
+  assert.equal(produceCatalog.length, 40)
   assert.deepEqual(
     produceCatalog.map((s) => s.id),
     produceCatalog.map((_, i) => 2237 + i),
@@ -64,9 +66,11 @@ test('produce has its own kind, groups and stable IDs', () => {
     assert.deepEqual(s.variants, ['natural', 'young', 'aged'])
   }
   const groups = Object.keys(produceGroups).map((k) => Object.keys(collections[k]))
-  assert.deepEqual(groups.flat(), Object.keys(collections.produce))
-  assert.deepEqual(groups.flat(), produceCatalog.map((s) => s.name))
-  assert.equal(findAssets({ kind: 'produce' }).length, 29)
+  assert.deepEqual(Object.keys(collections.produce).sort(), groups.flat().sort())
+  // Later additions follow the first 29 in the catalogue and join their groups.
+  assert.deepEqual(groups.flat().sort(), produceCatalog.map((s) => s.name).sort())
+  assert.equal(produceCatalog[28].name, 'Broccoli Head')
+  assert.equal(findAssets({ kind: 'produce' }).length, 40)
   assert.equal(findProduce({ tags: ['citrus'] }).length, 3)
   assert.equal(sceneryCatalog.length, 54)
 })
@@ -98,7 +102,7 @@ test('every piece is a closed grounded mesh of real size with reduced levels', (
     assert.equal(open, 0, name + ' is open')
     assert.ok(volume > 0, name + ' faces inward')
     const triangles = foliage.index.count / 3
-    assert.ok(triangles >= 2000 && triangles <= 12100, name + ' ' + triangles)
+    assert.ok(triangles >= 2000 && triangles <= (name.endsWith('Bunch') ? 24000 : 16100), name + ' ' + triangles)
     const model = { recipe, stats: { triangles, leaves: 1 }, children: [{ geometry: wood }, { geometry: foliage }] }
     const [game, mobile] = ['game', 'mobile'].map((profile) => planTreeLODs(model, { profile }).levels)
     assert.ok(game[0].triangles < triangles / 2, name)
@@ -134,5 +138,133 @@ test('skins close around the fruit and follow seed and condition', () => {
     assert.ok(same(paint()), name)
     for (const input of [{ seed: 9 }, { variant: 'young' }, { variant: 'aged' }])
       assert.ok(!same(paint(input)), name + ' ' + JSON.stringify(input))
+  }
+})
+
+// Every setting of a piece at both ends of its range.
+const ends = (name) =>
+  Object.keys(produceSettings(nature[name].form))
+    .filter((k) => produceLimits[k] && !k.startsWith('cut'))
+    .flatMap((k) => produceLimits[k].map((v) => ({ [k]: v })))
+
+test('stalks run smoothly from the fruit to their end', () => {
+  // A new number for every ring once folded the stalks of these three.
+  for (const name of ['Aubergine Fruit', 'Cucumber Fruit', 'Courgette Fruit'])
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const g = build(name, { seed }),
+        { array } = g.attributes.position
+      // The stalk is the last piece of all three.
+      const [rows, cols] = g.lodGrids.slice(-3),
+        start = array.length / 3 - (rows + 1) * (cols + 1)
+      const rings = Array.from({ length: rows + 1 }, (_, j) => {
+        const c = [0, 0, 0]
+        for (let i = 0; i < cols; i++) for (let k = 0; k < 3; k++) c[k] += array[(start + j * (cols + 1) + i) * 3 + k] / cols
+        return c
+      })
+      for (let j = 2; j < rows; j++) {
+        const [a, b, c] = [rings[j - 2], rings[j - 1], rings[j]]
+        const p = b.map((x, k) => x - a[k]),
+          q = c.map((x, k) => x - b[k])
+        const l = Math.hypot(...p) * Math.hypot(...q)
+        if (l < 1e-7) continue
+        assert.ok(p.reduce((s, x, k) => s + x * q[k], 0) / l > 0.8, `${name} ${seed} turns at ring ${j}`)
+      }
+    }
+})
+
+test('every setting keeps the mesh closed and on the ground', () => {
+  for (const { name } of produceCatalog)
+    for (const input of ends(name)) {
+      const g = build(name, input),
+        label = name + JSON.stringify(input)
+      assert.ok(g.attributes.position.array.every(Number.isFinite), label)
+      g.computeBoundingBox()
+      assert.ok(Math.abs(g.boundingBox.min.y) < 1e-6, label)
+      const { open, volume } = shell(g)
+      assert.equal(open, 0, label + ' is open')
+      assert.ok(volume > 0, label)
+    }
+})
+
+test('length and thickness change one side and leave the other', () => {
+  const size = (input) => {
+    const g = build('Cucumber Fruit', { stem: 0, bow: 0, ...input })
+    g.computeBoundingBox()
+    const { min, max } = g.boundingBox
+    return [Math.max(max.x - min.x, max.z - min.z), max.y - min.y]
+  }
+  const [long, high] = size({}),
+    [longer, same] = size({ length: 1.5 }),
+    [steady, thick] = size({ girth: 1.5 })
+  assert.ok(longer / long > 1.4 && Math.abs(same / high - 1) < 0.08, `${longer / long} ${same / high}`)
+  assert.ok(thick / high > 1.4 && Math.abs(steady / long - 1) < 0.08, `${thick / high} ${steady / long}`)
+})
+
+test('a knife leaves closed pieces with flesh of their own', () => {
+  for (const { name } of produceCatalog) {
+    if (!('produceCut' in produceSettings(nature[name].form))) continue
+    const whole = shell(build(name)).volume
+    for (const produceCut of produceCuts.slice(1)) {
+      const input = { produceCut },
+        label = name + ' ' + produceCut
+      const recipe = rules({ species: name, ...input })
+      assert.deepEqual(rules(readProject(plantProject(recipe))), recipe)
+      const g = build(name, input)
+      assert.ok(g.attributes.position.array.every(Number.isFinite), label)
+      const { open, volume } = shell(g)
+      assert.equal(open, 0, label + ' is open')
+      assert.ok(volume > 0 && volume < whole * 0.92, `${label} ${volume / whole}`)
+      // The flesh has a cell in the texture, and some of the mesh uses it.
+      const [u, v, w, h] = cells(nature[name].form, true).flesh,
+        uv = g.attributes.uv.array
+      let used = 0
+      for (let i = 0; i < uv.length; i += 2)
+        if (uv[i] >= u - 1e-6 && uv[i] <= u + w + 1e-6 && uv[i + 1] >= v - 1e-6 && uv[i + 1] <= v + h + 1e-6) used++
+      assert.ok(used > 50, label + ' has no flesh')
+      const { data } = generateMaps(rules({ species: name, resolution: 128, ...input }), 'leaf').albedo.image
+      for (let i = 3; i < data.length; i += 4) assert.equal(data[i], 255, label)
+    }
+  }
+})
+
+test('ageing and dirt change the skin step by step', () => {
+  const mean = (name, input) => {
+    const { data } = generateMaps(rules({ species: name, resolution: 128, ...input }), 'leaf').albedo.image
+    let sum = 0
+    for (let i = 0; i < data.length / 2; i += 4) sum += data[i] + data[i + 1] + data[i + 2]
+    return (sum / data.length) * 2
+  }
+  for (const name of ['Apple Fruit', 'Banana Hand', 'Pear Fruit']) {
+    const steps = [0, 0.5, 1].map((ageing) => mean(name, { ageing }))
+    assert.ok(steps[0] > steps[1] && steps[1] > steps[2], name + ' ' + steps)
+  }
+  for (const name of ['Potato Tuber', 'Carrot Root']) {
+    const steps = [0, 0.5, 1].map((dirt) => mean(name, { dirt }))
+    assert.ok(steps[0] > steps[1] && steps[1] > steps[2], name + ' ' + steps)
+  }
+  // Each setting rebuilds the parts that show it, and dirt leaves the mesh alone.
+  const plain = rules({ species: 'Carrot Root' })
+  for (const [key, value] of Object.entries({ ageing: 1, dirt: 1, length: 1.4, hairs: 2, produceCut: 'half' })) {
+    const other = { ...plain, [key]: value }
+    assert.equal(partKey('geometry', plain) !== partKey('geometry', other), key !== 'dirt', key)
+    assert.equal(partKey('leaf', plain) !== partKey('leaf', other), key !== 'hairs', key)
+  }
+})
+
+test('raised kernels of maize sit on their own picture', () => {
+  for (const seed of [1, 7]) {
+    const f = figure(rules({ species: 'Maize Cob', seed }))
+    for (let i = 0; i < kernelRows; i++)
+      for (let j = 6; j < 30; j += 3)
+        for (const [x, y] of [
+          [0, 0],
+          [0.6, -0.4],
+          [-0.5, 0.5],
+        ]) {
+          const [u, t] = kernelPlace(f, i, j, x, y)
+          if (t < 0.12 || t > 0.88) continue
+          const at = kernel(f, u, t)
+          assert.ok(Math.hypot(at.x - x, at.y - y) < 0.06, `${i} ${j} ${x} ${y}: ${at.x} ${at.y}`)
+        }
   }
 })

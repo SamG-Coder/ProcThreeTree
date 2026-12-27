@@ -40,6 +40,27 @@ const groups = {
     ['Broccoli Head','Brassica oleracea var. italica','broccoli',.169,'3f6a34','9db56c',.75,'europe italy','green cluster'],
   ]],
 }
+// Kinds added later keep the IDs above in place.
+// prettier-ignore
+const later = {
+  fruits: ['Fruit', [
+    ['Banana Finger','Musa acuminata','finger',.036,'e0b536','55371d',.56,'asia oceania','yellow'],
+    ['Kiwi Fruit','Actinidia deliciosa','kiwi',.05,'7a5b35','b39a63',.92,'asia china','brown fuzzy'],
+    ['Dragon Fruit','Selenicereus undatus','dragon',.088,'c81e5b','7fa83c',.5,'central-america mexico','pink'],
+    ['Lychee Fruit','Litchi chinensis','lychee',.034,'b3303a','c98a5c',.6,'asia china','red'],
+    ['Fig Fruit','Ficus carica','fig',.05,'3a2038','8d9a45',.62,'asia mediterranean','purple'],
+    ['Green Grape Bunch','Vitis vinifera','grapes',.082,'a9b955','7a6a3a',.36,'asia europe mediterranean','green cluster'],
+    ['Purple Grape Bunch','Vitis vinifera','grapes',.082,'3b1d3f','7a6a3a',.42,'asia europe mediterranean','purple cluster'],
+  ]],
+  vegetableFruits: ['Vegetable', [
+    ['Chilli Fruit','Capsicum annuum','chilli',.018,'b8150f','4f7f2c',.22,'north-america mexico','red glossy'],
+    ['Green Bean Pod','Phaseolus vulgaris','beanpod',.011,'55842f','a9b96a',.5,'north-america mexico south-america','green'],
+  ]],
+  rootsHeads: ['Vegetable', [
+    ['Leek Stem','Allium ampeloprasum','leek',.05,'e6ead0','4f7a45',.5,'europe mediterranean','green white'],
+    ['Champignon Mushroom','Agaricus bisporus','mushroom',.046,'e9e1d3','8a5f4c',.72,'europe','white'],
+  ]],
+}
 const labels = {
   fruits: 'Fruit',
   vegetableFruits: 'Fruiting vegetables',
@@ -48,25 +69,68 @@ const labels = {
 export const firstProduceId = 2237
 export const produceGroups = {}
 export const produceRows = []
-for (const [key, [type, rows]] of Object.entries(groups)) {
-  produceGroups[key] = { label: labels[key], names: rows.map((r) => r[0]) }
-  for (const [name, latin, form, height, leaf, tips, roughness, region, traits] of rows)
-    produceRows.push({
-      id: firstProduceId + produceRows.length,
-      seed: 41017 + produceRows.length * 1237,
-      name,
-      latin,
-      kind: 'produce',
-      type,
-      form,
-      height,
-      leaf: '#' + leaf,
-      tips: '#' + tips,
-      roughness,
-      count: 1,
-      width: 1,
-      region,
-      habitat: 'garden farmland',
-      traits: 'edible ' + traits,
-    })
+for (const [set, more] of [
+  [groups, false],
+  [later, true],
+])
+  for (const [key, [type, rows]] of Object.entries(set)) {
+    const names = rows.map((r) => r[0])
+    if (more) produceGroups[key].names.push(...names)
+    else produceGroups[key] = { label: labels[key], names }
+    for (const [name, latin, form, height, leaf, tips, roughness, region, traits] of rows)
+      produceRows.push({
+        id: firstProduceId + produceRows.length,
+        seed: 41017 + produceRows.length * 1237,
+        name,
+        latin,
+        kind: 'produce',
+        type,
+        form,
+        height,
+        leaf: '#' + leaf,
+        tips: '#' + tips,
+        roughness,
+        count: 1,
+        width: 1,
+        region,
+        habitat: 'garden farmland',
+        traits: 'edible ' + traits,
+      })
+  }
+
+// Settings that every piece has, with their limits. Defaults leave the piece as it grew.
+export const produceLimits = {
+  length: [0.5, 1.8],
+  girth: [0.5, 1.7],
+  taper: [-1, 1],
+  shoulder: [-1, 1],
+  bow: [-1, 1],
+  bumps: [0, 3],
+  stem: [0, 2.5],
+  hairs: [0, 3],
+  tail: [0, 2.5],
+  ageing: [0, 1],
+  dirt: [0, 1],
+  cutAt: [0.2, 0.8],
+  cutSize: [0.05, 0.5],
+}
+export const produceCuts = ['whole', 'half', 'across', 'wedge', 'slice']
+const heaps = ['banana', 'broccoli', 'grapes']
+const hairy = ['coconut', 'carrot', 'beetroot', 'onion', 'leek']
+const tailed = ['carrot', 'beetroot']
+const bare = ['potato', 'coconut', 'kiwi', 'garlic', 'cabbage', 'lychee', 'orange', 'lemon', 'lime', 'mushroom', 'leek', 'finger', 'broccoli', 'dragon', 'onion']
+// The settings of one form, at their defaults. A heap of pieces has no single outline to change.
+export function produceSettings(form) {
+  const single = !heaps.includes(form)
+  return {
+    ...(form !== 'cabbage' && form !== 'broccoli' ? { length: 1, girth: 1 } : {}),
+    ...(single && form !== 'cabbage' ? { taper: 0, shoulder: 0, bow: 0 } : {}),
+    bumps: 1,
+    ...(bare.includes(form) ? {} : { stem: 1 }),
+    ...(hairy.includes(form) ? { hairs: 1 } : {}),
+    ...(tailed.includes(form) ? { tail: 1 } : {}),
+    ageing: 0,
+    dirt: 0,
+    ...(single ? { produceCut: 'whole', cutAt: 0.5, cutSize: 0.17 } : {}),
+  }
 }
