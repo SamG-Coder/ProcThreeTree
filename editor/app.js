@@ -2035,6 +2035,14 @@ function renderInspector() {
       field(surface, 'Roughness', 'roughness')
       field(surface, 'Surface relief', 'veins')
       field(surface, 'Colour variation', 'variation')
+      if (recipe.spines) {
+        field(surface, 'Weathering', 'weathering')
+        choice(surface, 'Spines', recipe.spines, [['mesh', '3D Mesh'], ['texture', 'In the texture']], (v) => {
+          record()
+          recipe.spines = v
+          rebuild(true)
+        })
+      }
       previews()
       return
     }

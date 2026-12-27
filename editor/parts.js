@@ -53,6 +53,11 @@ const natureFields = {
   geometry: 'species detail seed variant spread lean height variation leaf tips'.split(' '),
   leaf: 'species seed resolution roughness veins'.split(' '),
 }
+// The skin of a cactus carries its colours, and both parts share its areoles.
+const cactusFields = {
+  geometry: [...natureFields.geometry, 'weathering', 'spines'],
+  leaf: [...natureFields.leaf, 'leaf', 'tips', 'weathering', 'spines'],
+}
 // End grain has a part of its own, so sliders for bark or height leave it alone.
 export const parts = [...Object.keys(fields), 'cut']
 // Workers need the original layer targets to select the atlas, not their pixel data.
@@ -100,7 +105,7 @@ function sourceKey(part, recipe) {
         : [...natureFields.leaf, ...leafMapKeys, 'leaf', 'tips']
       return 'bamboo|' + keys.map((key) => recipe[key]).join('|')
     }
-    return 'nature|' + natureFields[part].map((k) => recipe[k]).join('|')
+    return 'nature|' + (recipe.spines ? cactusFields : natureFields)[part].map((k) => recipe[k]).join('|')
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
@@ -165,11 +170,12 @@ export function packGeometry(g, transfer) {
   }
 }
 
-export function packMaps(maps, transfer) {
+export function packMaps(maps, transfer, part) {
   const data = {}
   for (const [name, texture] of Object.entries(maps)) data[name] = transfer(texture.image.data)
   if (maps.albedo.mipmaps.length)
     data.mips = maps.albedo.mipmaps.slice(1).map((mip) => transfer(mip.data))
+  if (part === 'leaf' && maps.albedo.wrapS === T.RepeatWrapping) data.repeat = true
   return data
 }
 
@@ -187,7 +193,7 @@ export function prepare(part, recipe) {
     }
   }
   const maps = generateMaps(recipe, part)
-  return { data: maps && packMaps(maps, transfer), buffers }
+  return { data: maps && packMaps(maps, transfer, part), buffers }
 }
 
 export function hydrate(part, recipe, data) {

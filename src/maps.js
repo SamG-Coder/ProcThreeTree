@@ -9,6 +9,7 @@ import { paintGumSpray, paintBranchCards, branchCardTiles } from './plants/gum-s
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
+import { nature } from './nature/catalog.js'
 import { paintStone } from './rocks/material.js'
 import { isMineral } from './rocks/minerals/catalog.js'
 import { paintMineral } from './rocks/minerals/material.js'
@@ -138,7 +139,8 @@ export function generateMaps(input = {}, kind = 'bark') {
   }
   if (p.shader) shadeMaps(p.shader, wood ? 'bark' : 'leaf', { albedo, normal, orm, n })
   const tree = !wood && !p.asset && !plantKind[p.species]
-  return createMaps({ albedo, normal, orm, tree }, n, p.asset === 'rock' ? 'stone' : kind)
+  const repeat = p.asset === 'nature' && nature[p.species].kind === 'cactus'
+  return createMaps({ albedo, normal, orm, tree, repeat }, n, p.asset === 'rock' ? 'stone' : kind)
 }
 // End grain for sawn trunks, stubs and lopped limbs. Null without any of them.
 function cutMaps(input) {
@@ -1125,7 +1127,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   if ((profile.adultLength || profile.twigs) && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 
-export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {
+export function createMaps({ albedo, normal, orm, mips, tree, repeat }, n, kind) {
   const wood = kind === 'bark' || kind === 'stone' || kind === 'cut'
   function texture(data, name) {
     const tex = new T.DataTexture(new Uint8Array(data.buffer), n, n)
@@ -1146,6 +1148,8 @@ export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {
       ]
     }
     if (wood) tex.wrapS = tex.wrapT = T.RepeatWrapping
+    // The skin of a cactus repeats along its stems.
+    if (repeat) tex.wrapS = T.RepeatWrapping
     tex.anisotropy = 4
     tex.needsUpdate = true
     return tex

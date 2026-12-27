@@ -2324,6 +2324,7 @@ export const options = {
   heightMode: ['natural', 'legacy'],
   planes: Object.keys(cardLayouts),
   patchCards: ['off', 'on'],
+  spines: ['mesh', 'texture'],
   baseRoots: ['on', 'off'],
   detail: ['balanced', 'closeup'],
   shape: [

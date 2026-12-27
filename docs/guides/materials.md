@@ -50,6 +50,23 @@ Open **Material → Bark structure** to adjust the controls supported by the sel
 
 Trees with a sawn trunk, dead stubs or broken branches also have **Material → Cut wood**, with a **Wood colour** and **Weathering** of their own. [Cut a trunk](shape.md#cut-the-trunk)
 
+### Cactus skin
+
+A cactus has its own settings under **Material → Surface**.
+
+| Control | Effect |
+| --- | --- |
+| Base colour | Colour the skin. The rib crests stay paler and the grooves darker. |
+| Surface relief | Change the strength of lumps, creases, pores and areole bumps. |
+| Weathering | Add a brown corky foot, dust in the grooves and a few pale scars. Set it to zero for a clean, young plant. |
+| Spines | Choose **3D Mesh** or **In the texture**. |
+
+Every cluster of 3D spines grows on a small bump, its areole. **In the texture** paints the spines on the same bumps and leaves them out of the mesh. The Saguaro drops from 15,204 to 6,924 triangles, and the Golden Barrel Cactus from 9,204 to 2,292. The plant keeps its shape. Use it for low-detail games and for plants in the distance. Up close, the outline has no spines.
+
+In code, use `createTree({ species: 'Saguaro', spines: 'texture', weathering: 0.6 })`. The default is `spines: 'mesh'`.
+
+The skin repeats along the stem, so the colour, normal and ORM maps need a repeating wrap mode in U. The GLB file sets it. Check it if you import the images by hand.
+
 ### Leaf designer
 
 For autumn foliage, open **Material → Foliage** on an English Oak and set **Autumn progress** to 60%. The upper and outer leaves turn gold in patches before taking on the **Late colour**. Lower it to 0% to restore the original leaves. The same seed keeps the branches, leaf positions and wind unchanged.
