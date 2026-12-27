@@ -4,7 +4,7 @@ import { studioLights } from '../editor/studio.js'
 
 // Mean linear colour of the foliage in the light of the Studio, seen from two
 // sides. Branch cards should look like the leaves that they replace.
-const size = 256
+const size = 192
 export function foliageMeter() {
   const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true })
   renderer.setSize(size, size)
@@ -23,7 +23,7 @@ export function foliageMeter() {
     sun.position.copy(ball.center).add(new T.Vector3(-6, 10, 5).normalize().multiplyScalar(2 * r))
     sun.target.position.copy(ball.center)
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.mapSize.set(1024, 1024)
     Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 4 * r })
     sun.shadow.bias = -0.0005
     scene.add(sun.target)

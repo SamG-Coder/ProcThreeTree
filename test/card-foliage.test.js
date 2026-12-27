@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Box3, Vector3 } from 'three'
 import { createTree, createMeshLOD, generateMaps, getLeafTransforms, grow, rules } from '../src/index.js'
 import { hasPatchCards } from '../src/plants/catalog.js'
 import { hasBoughs } from '../src/plants/shrub-shoot.js'
@@ -147,4 +148,48 @@ test('a new project gives its tree a trunk collider', () => {
   assert.equal(defaults.collision, 'trunk')
   assert.ok(createTreeColliders(tree, defaults.collision).capsules.length > 0)
   tree.dispose()
+})
+
+test('simplified palm fronds stay on their stalks', () => {
+  for (const species of ['Cuban Royal Palm', 'Queen Palm', 'Coconut Palm', 'Silver Tree Fern', 'Quindío Wax Palm']) {
+    const tree = createTree({ species, branchCards: 'single', resolution: 128 })
+    for (const factor of [0.3, 0.12, 0.028]) {
+      const low = createMeshLOD(tree, factor)
+      for (const [i, part] of ['stalks', 'fronds'].entries()) {
+        const [full, less] = [tree, low].map((t) => new Box3().setFromBufferAttribute(t.children[i].geometry.attributes.position))
+        const span = full.getSize(new Vector3()).x
+        for (const side of ['min', 'max'])
+          for (const axis of ['x', 'z'])
+            assert.ok(Math.abs(full[side][axis] - less[side][axis]) < 0.035 * span, `${species} ${part} ${factor} ${side}.${axis}`)
+      }
+      // The middle column rides on the stalk, so every strip keeps it.
+      const { position, index } = { position: low.children[1].geometry.attributes.position, index: low.children[1].geometry.index }
+      assert.equal(position.count % 3, 0)
+      assert.ok(index.count / 3 >= 16 * low.stats.leaves, species)
+      low.dispose()
+    }
+    tree.dispose()
+  }
+})
+test('a weeping willow card hangs small leaves all along its shoots', () => {
+  const share = (species) => {
+    const tree = createTree({ species, branchCards: 'crossed', resolution: 256 })
+    const { data, width: n } = tree.maps.leaf.albedo.image
+    // Rows of the second quadrant that hold leaves.
+    let rows = 0
+    for (let y = 0; y < n / 2; y++) {
+      let solid = 0
+      for (let x = n / 2; x < n; x++) solid += data[4 * (y * n + x) + 3] > 127
+      rows += solid > 4
+    }
+    tree.dispose()
+    return rows / (n / 2)
+  }
+  assert.ok(share('Weeping Willow') > 0.8)
+})
+test('the Flat-top Acacia has dark bark in split plates, unlike an oak', () => {
+  const p = rules({ species: 'Flat-top Acacia' }), oak = rules({ species: 'English Oak' })
+  assert.equal(p.barkType, 'plate')
+  const sum = (hex) => [1, 3, 5].reduce((t, i) => t + parseInt(hex.slice(i, i + 2), 16), 0)
+  assert.ok(sum(p.bark) < 0.7 * sum(oak.bark))
 })

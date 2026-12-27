@@ -18,6 +18,8 @@ Palms and tree ferns put a whole frond on each card. Coconut Palm goes from 30,5
 
 Small ferns and flowers have their own switch. Set **Mesh detail** to **Close-up**, then turn on **Frond cards** or **Flower cards**. TreeGen draws one plant from the side and its flower head from above, and stands the pictures on crossed cards. Oxeye Daisy goes from 79,600 to 240 triangles. Use it for plants seen from a few metres away. In code, use `createTree({ species: 'Oxeye Daisy', detail: 'closeup', patchCards: 'on' })`.
 
+Crops have **Leaf cards** in the same place. The fruit, stems and flowers stay solid, and every leaf becomes a small bent card with a picture of the plant's own leaf. Watermelon goes from 42,608 to 3,784 triangles. The Game and Mobile levels of a crop use these cards automatically and only end in crossed pictures when the plant is very small on screen. Raise the texture resolution to 2048 for close-ups of leaf veins and fruit skins.
+
 ![Common Lilac without and with crossed cards, Bigleaf Hydrangea with crossed cards, and an English Oak with its lower or upper leaves removed](../images/shrub-cards.webp)
 
 **Branch splits** adds long forks to the painted shoot. **Fan width** sets their spread. **Stem thickness** and **Normal strength** control the wood and relief. The first row below uses 23 leaves and three splits with fan widths of 1 and 0.1.

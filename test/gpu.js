@@ -30,6 +30,7 @@ const entry =
   process.env.ENTRY ||
   (process.argv.includes('--paint') && 'test/paint-gpu.js') ||
   (process.argv.includes('--brush') && 'test/brush-gpu.js') ||
+  (process.argv.includes('--card-light') && 'test/card-light-gpu.js') ||
   (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
   (process.argv.includes('--impostor-features') && 'test/impostor-features.js') ||
   (process.argv.includes('--impostor-strips') && 'test/impostor-strips.js') ||

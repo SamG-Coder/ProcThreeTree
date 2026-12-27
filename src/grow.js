@@ -1887,7 +1887,7 @@ function growBase(recipe) {
     }
   }
   // `reach` is the longest leaflet the strip stands for.
-  function frondCard(line, { origin, tile, ...shape }) {
+  function frondCard(line, { origin, tile, leaflets, ...shape }) {
     if (!p.density) return
     tile ??= 1 + Math.floor(cardRand() * 3)
     attachBlade(origin)
@@ -1895,6 +1895,7 @@ function growBase(recipe) {
     const base = at(line, shape.start)
     const dir = line.at(-1).clone().sub(base).normalize()
     placements.add(base, dir, new V(-sin(shape.azimuth), 0, cos(shape.azimuth)), width, size, 'shoot')
+    if (leaflets) cardCrowd.set(leaves, leaflets)
     leaves++
   }
   const sprayBase = new V(),
@@ -2618,11 +2619,11 @@ function growBase(recipe) {
         1,
         (0.1 + 0.32 * p.droop) * (1 - 0.75 * u),
       )
+      const pairs = Math.round(p.density * (42 + 3 * p.forks))
       if (strip) {
-        frondCard(rachis, { azimuth: a, origin, start: 0.105, reach: 3.3 * scale * p.leafSize, bank: (t) => u * 1.1 - 1.72 * p.droop - t * 0.3, light: 0.77 + 0.35 * u })
+        frondCard(rachis, { azimuth: a, origin, leaflets: 2 * pairs, start: 0.105, reach: 3.3 * scale * p.leafSize, bank: (t) => u * 1.1 - 1.72 * p.droop - t * 0.3, light: 0.77 + 0.35 * u })
         continue
       }
-      const pairs = Math.round(p.density * (42 + 3 * p.forks))
       for (let m = 0; m < pairs; m++) {
         for (const side of [-1, 1]) {
           const t = 0.105 + (0.89 * (m + leafRand())) / pairs
@@ -2659,11 +2660,11 @@ function growBase(recipe) {
         .multiplyScalar(length)
         .addScaledVector(up, lateralHeight * ((u - 0.54) * 0.44 + p.lift * 0.22 - p.droop * 0.16))
       const rachis = limb(origin, step, p.radius * 0.24, strip ? 9 : 18, strip ? 4 : 7, 1, 0.18 + 0.18 * p.droop)
+      const pairs = Math.round(p.density * (26 + 2 * p.forks))
       if (strip) {
-        frondCard(rachis, { azimuth: a, origin, start: 0.105, reach: 3.78 * scale * p.leafSize, bank: (t) => 0.26 - p.droop * (1.3 - t), light: 0.78 + 0.35 * u })
+        frondCard(rachis, { azimuth: a, origin, leaflets: 2 * pairs, start: 0.105, reach: 3.78 * scale * p.leafSize, bank: (t) => 0.26 - p.droop * (1.3 - t), light: 0.78 + 0.35 * u })
         continue
       }
-      const pairs = Math.round(p.density * (26 + 2 * p.forks))
       for (let m = 0; m < pairs; m++)
         for (let side of [-1, 1]) {
           const t = 0.105 + (0.891 * (m + leafRand())) / pairs,
