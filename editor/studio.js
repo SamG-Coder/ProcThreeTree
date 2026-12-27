@@ -226,13 +226,14 @@ export function createScaleFigure(scene, url, invalidate) {
   }
 }
 
+export const axisColors = ['#d96c59', '#329565', '#4987bf']
 export function axes(camera, placeButton) {
   const inverse = camera.quaternion.clone().invert()
   const items = ['X', 'Y', 'Z'].map((axis, i) => {
     const v = new T.Vector3().setComponent(i, 1).applyQuaternion(inverse)
     const x = 38 + v.x * 27,
       y = 38 - v.y * 27,
-      c = ['#d96c59', '#329565', '#4987bf'][i]
+      c = axisColors[i]
     placeButton?.(i, x / 76, y / 76, v.z)
     return {
       z: v.z,

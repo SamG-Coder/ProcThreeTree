@@ -1,4 +1,5 @@
 import { along } from './space.js'
+import { axisColors } from '../studio.js'
 
 export function drawingOverlay(canvas) {
   const ink = document.createElement('canvas')
@@ -32,12 +33,12 @@ export function drawingOverlay(canvas) {
     c.strokeStyle = stroke
     c.stroke()
   }
-  function mark(points, active = true, root = false) {
+  function mark(points, active = true, root = false, middle = along(points, 0.5)) {
     line(points, active ? 4.6 : 3, active ? '#f6fff6d9' : '#ffffff91')
     line(points, active ? 2.2 : 1.5, active ? teal : '#317669ad')
     if (active) {
       if (!root) dot(points[0], 6, white, teal)
-      dot(along(points, 0.5), 5, gold, white)
+      dot(middle, 5, gold, white)
       dot(points.at(-1), 6, teal)
     }
   }
@@ -84,7 +85,18 @@ export function drawingOverlay(canvas) {
     dot(points[0], 5, white, teal)
     dot(points[n], 5, teal)
   }
-  function paint({ blank, origin, shape, axes, id, hover, ghost, brush, drawn }) {
+  // The point that G moves.
+  function ring(p) {
+    c.beginPath()
+    c.arc(p.x, p.y, 11, 0, 2 * Math.PI)
+    c.lineWidth = 4
+    c.strokeStyle = '#fbfffcc0'
+    c.stroke()
+    c.lineWidth = 2
+    c.strokeStyle = teal
+    c.stroke()
+  }
+  function paint({ blank, origin, shape, axes, id, hover, ghost, brush, drawn, grip, guides }) {
     c.clearRect(0, 0, ink.width, ink.height)
     if (blank && !ghost) {
       const { x, y } = origin
@@ -111,13 +123,20 @@ export function drawingOverlay(canvas) {
       tip(origin)
       return
     }
+    for (const { axis, ends } of guides ?? []) {
+      line(ends, 4, '#fbfffc80')
+      line(ends, 1.8, axisColors[axis])
+    }
     if (shape) {
       for (const [owner, node] of axes.handles) {
         if ((owner || drawn) && owner !== id) mark(node.screen, false)
       }
       const active = axes.handles.get(id)
-      if (ghost) mark(ghost, true, id === 0)
-      else if (active) mark(active.screen, true, id === 0)
+      // The gold handle sits on the held point, unless that is an end.
+      const middle = grip?.inner ? grip : undefined
+      if (ghost) mark(ghost, true, id === 0, middle)
+      else if (active) mark(active.screen, true, id === 0, middle)
+      if (grip) ring(grip)
     } else if (ghost) {
       preview(ghost, brush)
     } else {

@@ -85,6 +85,7 @@ export function branchPanel(actions) {
       : shape
         ? 'Drag the curve to bend it or pull its tip. Move a branch by dragging its white base onto another stem. Scroll while dragging to change depth.'
         : 'Click wood to sprout a branch or drag to draw. Drag empty space to orbit. Scroll during a stroke to change depth.'
+    $('pencilKeys').hidden = blank || !shape
     $('pencilHint').textContent = moving
       ? 'Drag the picture · scroll to resize'
       : blank

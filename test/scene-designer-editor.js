@@ -608,8 +608,9 @@ window.addEventListener('load', async () => {
     frame.remove()
     const compass = el('sceneCompass')
     const axes = [...compass.querySelectorAll('button')]
-    const colors = node => [...node.querySelectorAll('circle')].map(c => c.getAttribute('fill')).sort().join()
-    check(compass.querySelectorAll('path').length === 3 && colors(compass) === colors(el('gizmo')) &&
+    const colors = (node, shape = 'circle', paint = 'fill') =>
+      [...node.querySelectorAll(shape)].map(c => c.getAttribute(paint)).sort().join()
+    check(compass.querySelectorAll('path').length === 3 && colors(compass) === colors(el('gizmo'), 'line', 'stroke') &&
       getComputedStyle(compass, '::before').content === 'none', 'Compass differs from Mesh')
     for (const button of axes.slice(0, 3)) {
       const r = button.getBoundingClientRect()

@@ -656,7 +656,7 @@
           </div>
         </section>
         <div id="viewMenu" class="popover" hidden></div>
-        <div id="gizmo"></div>
+        <div id="gizmo" role="group" aria-label="View direction"></div>
         <button id="samples" hidden title="Pause or resume path tracing"></button>
         <div id="lightPanel" class="popover" hidden>
           <h3>Studio lighting</h3>
@@ -708,6 +708,7 @@
             <div id="pencilSpecies"></div>
             <button id="pencilNew">@Sprout Start from ground</button>
             <p id="pencilGuide"></p>
+            <p id="pencilKeys" hidden>Press G to move the ringed point, then X, Y or Z to follow one axis. Add Shift to leave that axis out. Type a distance in metres if you like.</p>
           </div>
           <div class="pencilSection" id="pencilReference">
             <div class="pencilHeading">

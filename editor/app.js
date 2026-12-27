@@ -100,7 +100,8 @@ import {
 import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
-import { studioLights, frame, floor, createScaleFigure, axes } from './studio.js'
+import { studioLights, frame, floor, createScaleFigure } from './studio.js'
+import { viewGizmo } from './view-gizmo.js'
 import silhouette from './images/human-silhouette.png?inline'
 import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
@@ -2327,6 +2328,28 @@ for (const [name, dir] of [
   }
   $('viewMenu').append(btn)
 }
+const gizmo = viewGizmo($('gizmo'), camera, controls, {
+  invalidate,
+  ready() {
+    if (!tree || document.body.inert) return false
+    // Flying has no orbit target. Turn around the point ahead instead.
+    if (woods.active && !controls.enabled) $('orbitMode').click()
+    return controls.enabled
+  },
+  turned(end) {
+    if (woods.active) return
+    fitOnResize = false
+    if (scaleMenu.value === '0') scaleMenu.value = 'custom'
+    $('perspective').querySelector('span').textContent = [
+      'Right',
+      'Above',
+      'Front',
+      'Left',
+      'Below',
+      'Rear',
+    ][end]
+  },
+})
 const grassEditor = grassDesigner()
 function openGrass(input = {}) {
   return grassEditor.open(
@@ -2906,7 +2929,6 @@ function renderSpecimen() {
     wood.visible = visible
   }
 }
-const lastAxisRotation = new T.Quaternion(0, 0, 0, 0)
 function effectsAvailable() {
   return (
     !!tree &&
@@ -2951,7 +2973,10 @@ function render(t, delta) {
     return moving || designer.animating
   }
   siteEditor?.draw()
-  if (controls.enabled) {
+  if (woods.active) gizmo.forget()
+  const turning = gizmo.update(t)
+  if (turning) dirty = true
+  else if (controls.enabled) {
     const damping = controls.dampingFactor
     if (controls.enableDamping) controls.dampingFactor = 1 - (1 - damping) ** (Math.min(delta, 0.1) * 60)
     try {
@@ -2985,14 +3010,12 @@ function render(t, delta) {
         plantFocus || barkView,
       )
     if (painter?.active) painter.rendered()
-    if (!lastAxisRotation.equals(camera.quaternion)) {
-      lastAxisRotation.copy(camera.quaternion)
-      $('gizmo').innerHTML = axes(camera)
-    }
+    gizmo.draw()
     dirty = false
   }
   if (path.active && $('busy').hidden) path.frame()
   return (
+    turning ||
     (controls.enabled && controls.autoRotate) ||
     (windActive && windSettings.strength !== 0 && windSettings.speed !== 0) ||
     effectsActive ||

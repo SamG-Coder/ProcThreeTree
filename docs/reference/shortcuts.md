@@ -11,6 +11,8 @@
 | Ctrl + O | Open |
 | Ctrl + Z, Ctrl + Shift + Z | Undo, redo |
 
+Click an end of the axes in the top right corner to look along X, Y or Z. Click it again for the opposite side. **Tab** reaches the ends and **Enter** presses them.
+
 ## While drawing branches
 
 | Key | Action |
@@ -18,6 +20,19 @@
 | V | Bend a limb or move a fork |
 | X | See the wood without leaves |
 | Scroll during a stroke | Change depth |
+| G | Move the ringed point |
+
+## While moving a point with G
+
+| Key | Action |
+| --- | --- |
+| X, Y, Z | Move along one axis. Press the same key again to free the move |
+| Shift + X, Y, Z | Move on the two other axes |
+| 0 to 9, dot, minus | Type an exact distance in metres |
+| Backspace | Remove the last digit |
+| Scroll | Change depth |
+| Enter or click | Confirm |
+| Esc or right-click | Cancel |
 
 ## Scene Designer
 
