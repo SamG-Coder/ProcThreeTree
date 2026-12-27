@@ -33,10 +33,26 @@ Recreate a tree you know from a photo or a drawing. A picture taken from far awa
 
 The picture stays on your computer. **Save** stores a copy in the project file. Share links and exported models leave it out.
 
+## Move a point along an axis
+
+1. Choose **Shape** and click a point on a drawn branch or trunk. A ring marks it. Without a click, the ring is on the tip.
+2. Press **G** and move the mouse. No button needs to be held.
+3. Press **X**, **Y** or **Z** to follow one axis. A coloured line shows it. **Y** points up. Press the same key again to move freely.
+4. Press **Shift** with **X**, **Y** or **Z** to leave that axis out and move on the other two.
+5. Type a distance in metres for an exact move, such as `1.5` or `-0.25`. The number runs along the locked axis. With two or three free axes it runs along the first one. **Backspace** removes a digit. With no digits left, the mouse takes over again.
+6. Press **Enter** or click to confirm. Press **Esc** or right-click to put everything back.
+
+The top of the view shows the axes and the distance. A move is one step in **Undo**. In **Draw** mode, **G** moves the tip of the selected stroke.
+
+The white base always stays on wood. With an axis or a typed distance, it goes to the closest place on a stem.
+
+To look straight along an axis, click its end on the axes in the top right corner. Click it again to see the opposite side. Narrow windows hide the axes.
+
 ## Edit a fork
 
 | Control | Result |
 | --- | --- |
+| **G** | Move the ringed point with the mouse, along an axis or by an exact distance. |
 | **Shape** or **V** | Select a drawn branch on the tree or in the list. Drag the curve to bend it. Pull the green tip to extend or shorten it. |
 | White base handle | Drop the selected branch onto another stem to move it and its descendants. Dropping in empty space cancels the move. |
 | **Thickness**, **Tip width**, **Side shoots**, **Shoot length**, **Foliage** | Adjust the selected stroke. Choose **New stroke** to set the brush for future strokes. |

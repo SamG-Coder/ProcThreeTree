@@ -59,10 +59,11 @@ try {
   }
   const shot = async (name) => p.screenshot({ path: out + '/' + name + '.png' })
   const area = async () => p.locator('#viewport canvas:not(#branchInk)').boundingBox()
-  const move = async ([x, y], steps = 1) => {
+  const spot = async ([x, y]) => {
     const rect = await area()
-    await p.mouse.move(rect.x + x * rect.width, rect.y + y * rect.height, { steps })
+    return [rect.x + x * rect.width, rect.y + y * rect.height]
   }
+  const move = async (at, steps = 1) => p.mouse.move(...(await spot(at)), { steps })
   async function stroke(start, ...points) {
     await move(start)
     await p.mouse.down()
@@ -168,12 +169,105 @@ try {
   await stroke([0.5, 0.68], [0.6, 0.6], 120, [0.704, 0.572])
   const drawn = await sketch()
   assert.equal(drawn.branches.length, 4)
+  // G moves the held point. Locks, typed metres and Enter make one exact edit.
+  await button('[data-branch="2"]')
+  const tip = (s) => s.branches[1].points.at(-1)
+  const shift = (a, b) => b.map((v, i) => Math.round((v - a[i]) * 1e4) / 1e4)
+  const readout = () => p.locator('#pencilMove').innerText()
+  const metres = (await state()).height
+  const type = async (...keys) => {
+    for (const key of keys) await p.keyboard.press(key)
+  }
+  await type('g', 'z', '1', '.', '7', 'Backspace', '5', '-')
+  // Another button redraws the panel. The readout stays.
+  await click('#pencilWood')
+  await click('#pencilWood')
+  assert.equal((await readout()).replace(/\s+/g, ' ').trim(), 'Z -1.5 m')
+  await shot('grab')
+  assert.deepEqual(await sketch(), drawn, 'A pending move must not change the model')
+  await press('Enter')
+  assert.deepEqual(shift(tip(drawn), tip(await sketch())), [0, 0, Math.round(-1.5e4 / metres) / 1e4])
+  await press('Control+z')
+  assert.deepEqual(await sketch(), drawn, 'One move is one undo step')
+  // The mouse follows the lock. X is an axis here, not the foliage switch.
+  const foliage = await p.locator('#pencilWood').getAttribute('aria-pressed')
+  const grab = async (keys, to, end) => {
+    await move([0.6, 0.5])
+    await type('g', ...keys)
+    await move(to, 4)
+    await end()
+    await wait()
+    const result = shift(tip(drawn), tip(await sketch()))
+    if ((await p.locator('#pencilMove').count()) !== 0) throw Error('Still grabbing')
+    if (result.some(Boolean)) await press('Control+z')
+    assert.deepEqual(await sketch(), drawn)
+    return result
+  }
+  const confirm = async () => {
+    await p.mouse.down()
+    await p.mouse.up()
+  }
+  let moved = await grab(['x'], [0.7, 0.4], confirm)
+  assert.ok(moved[0] > 0.05 && !moved[1] && !moved[2], 'X lock: ' + moved)
+  moved = await grab(['Shift+X'], [0.7, 0.4], confirm)
+  assert.ok(!moved[0] && moved[1] > 0.05, 'Plane lock: ' + moved)
+  moved = await grab(['y', 'y'], [0.7, 0.4], confirm)
+  assert.ok(moved[0] > 0.05 && moved[1] > 0.05, 'The same key frees the move: ' + moved)
+  for (const cancel of [() => type('Escape'), () => p.mouse.click(700, 400, { button: 'right' })])
+    assert.deepEqual(await grab(['x'], [0.7, 0.4], cancel), [0, 0, 0])
+  assert.equal(await p.locator('#pencilWood').getAttribute('aria-pressed'), foliage)
+  assert.ok(await p.locator('#pencilBar').isVisible())
+  // The white base slides along the wood.
+  await p.mouse.click(...(await spot([0.5, 0.445])))
+  await wait()
+  await type('g', 'y', '-', '1')
+  await press('Enter')
+  const slid = (await sketch()).branches.find((b) => b.id === 2)
+  assert.equal(slid.parent, 0)
+  assert.ok(slid.t < drawn.branches[1].t - 0.05, 'Base did not slide')
+  assert.deepEqual(slid.points, drawn.branches[1].points)
+  await press('Control+z')
+  // Keys typed into a field stay there.
+  await p.locator('#search').focus()
+  await p.keyboard.type('gx5')
+  assert.equal(await p.locator('#search').inputValue(), 'gx5')
+  assert.equal(await p.locator('#pencilMove').count(), 0)
+  await p.locator('#search').fill('')
+  await p.locator('#search').blur()
+  await press('b')
   // A cancelled pointer gesture must not record or leave OrbitControls locked.
   await move([0.5, 0.7])
   await p.mouse.down()
   await move([0.25, 0.68], 3)
   await press('Escape')
   await p.mouse.up()
+  assert.deepEqual(await sketch(), drawn)
+  // The axis gizmo turns the view and stays clickable. Looking along an axis, it flips.
+  const end = (name) => p.locator('#gizmo button', { hasText: new RegExp('^' + name + '$') })
+  const facing = (name) =>
+    p.waitForFunction((name) => {
+      const [front] = [...document.querySelectorAll('#gizmo button')].sort(
+        (a, b) => b.style.zIndex - a.style.zIndex,
+      )
+      return (
+        front.textContent === name &&
+        Math.abs(parseFloat(front.style.left) - 50) < 0.1 &&
+        Math.abs(parseFloat(front.style.top) - 50) < 0.1
+      )
+    }, name)
+  await end('X').click()
+  await facing('X')
+  await end('X').press('Enter')
+  await facing('−X')
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
+  await end('−Y').click()
+  await facing('−Y')
+  await end('Y').focus()
+  await p.keyboard.press('Enter')
+  await facing('Y')
+  await end('Z').click()
+  await facing('Z')
+  await p.emulateMedia({ reducedMotion: 'reduce' })
   assert.deepEqual(await sketch(), drawn)
   await button('[data-branch="0"]')
   await button('#pencilCrown')
@@ -290,7 +384,7 @@ try {
   await p.locator('#pencilFields').waitFor()
   await shot('mobile-inspector')
   assert.deepEqual(errors, [])
-  console.log('Branch drawing, connections, edits, project reload, GLB, OBJ and mobile layout passed.')
+  console.log('Branch drawing, connections, edits, axis moves, view gizmo, project reload, GLB, OBJ and mobile layout passed.')
 } finally {
   await browser.close()
 }
