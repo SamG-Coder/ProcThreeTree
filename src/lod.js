@@ -126,6 +126,7 @@ function grids(tree, factor, emit, emitLeaf) {
       : null
   const supports = emit && crown.userData?.epiphytes ? [] : null
   const step = Math.sqrt(factor)
+  const frondStrip = crown.userData?.frondStrip
   // Distant levels drop the fine shoots and simplify every fork. Do so branch by
   // branch in a narrow band, for the same reason as the folded blades below.
   const near = (factor - 0.029) * 1000
@@ -184,6 +185,8 @@ function grids(tree, factor, emit, emitLeaf) {
         h = level === 1 ? Math.max(6, h + (h % 2)) : Math.max(3, h)
         w = Math.max(4, w - (w % 2))
       }
+      // The stalk of a frond card keeps the bends of the strip that it carries.
+      if (frondStrip && level === 1) h = Math.min(rows, Math.max(h, 8))
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
       grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3], stations, tipFace)
@@ -238,7 +241,8 @@ function grids(tree, factor, emit, emitLeaf) {
     // more pairs avoids compensating with oversized, isolated blades.
     const paired = crown.userData.pairedLeaflets
     const cards = crown.userData.branchCards
-    const loose = cards && plantKind[tree.recipe.species] === 'shrub'
+    // A frond strip starts some way up its stalk. Snapping it to the foot would pull it off.
+    const loose = cards && (frondStrip || plantKind[tree.recipe.species] === 'shrub')
     const faces = crown.index?.array
     // The Traveller’s Tree has one broad paddle at the end of each
     // stalk. Dropping blades here leaves a fan of bare petioles.
@@ -250,11 +254,12 @@ function grids(tree, factor, emit, emitLeaf) {
             1,
             paired || cards ? factor ** 0.27 * 1.65 : rosette ? factor ** 0.34 * 1.12 : factor ** 0.65 * 1.3,
           )
-    const h = Math.max(fan ? 2 : 1, Math.round(rows * step))
-    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.348 ? 2 : 1
+    const h = Math.max(fan ? 2 : frondStrip ? 4 : 1, Math.round(rows * step))
+    // The wings of a frond hang down from the stalk. Without its middle the strip would drop off it.
+    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.348 || frondStrip ? 2 : 1
     // Flattening every folded blade at once would skip a third of the triangle
     // range. Change them one by one in a narrow band.
-    const folded = fan ? 1 : (factor - 0.348) * 500
+    const folded = fan || frondStrip ? 1 : (factor - 0.348) * 500
     // Compensate projected area as sprays are thinned. Limit enlargement
     // at the last two levels to keep individual cards inside the crown.
     const scale = Math.min(rosette ? 1.24 : 2.52, keep ** -0.43)
