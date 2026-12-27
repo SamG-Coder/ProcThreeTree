@@ -6258,6 +6258,7 @@
   "ui.leaf_alpha": "叶片透明通道",
   "ui.leaf_alpha_cutoff": "叶片透明度阈值",
   "ui.leaf_bands": "叶带",
+  "ui.leaf_cards": "叶片卡片",
   "ui.leaf_colour": "叶片颜色",
   "ui.leaf_flutter": "叶片颤动",
   "ui.leaf_glb": "叶 -- -- GLB",
