@@ -49,6 +49,17 @@ test('BC3 encodes premultiplied colour+alpha at 4x compression and preserves edg
   assert.throws(() => bc3ByteLength(0, 4))
 })
 
+test('BC3 keeps distinct primary colours with the same RGB sum', () => {
+  for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+    const rgba = new Uint8Array(4 * 4 * 4)
+    for (let i = 0; i < 16; i++) {
+      rgba[4 * i + (i % 2 ? a : b)] = 255
+      rgba[4 * i + 3] = 255
+    }
+    assert.deepEqual(decodeBC3(encodeBC3(rgba, 4, 4), 4, 4), rgba)
+  }
+})
+
 test('loadAtlas accepts BC3-compressed colour buffers alongside RGBA8 surface maps', () => {
   const grid = 3,
     tile = 32,
