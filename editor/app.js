@@ -316,7 +316,7 @@ function stats() {
       html += entry('Boxes', 1, path.active ? 'mesh' : 'draw call')
     } else {
       const fullDetail = path.active || (!preview && level === 0 && fullBase())
-      html += entry('Leaf', shown.stats.leaves, foliageLabel(recipe, fullDetail))
+      html += entry('Leaf', shown.stats.leaves, foliageLabel(recipe, fullDetail || shown.stats.solid))
       if (!path.active)
         html += entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls')
     }
@@ -1815,7 +1815,7 @@ function renderInspector() {
         'Leaf',
       )
       if (hasPatchCards(recipe.species) && isPatchMesh(recipe))
-        choice(patch, kind === 'fern' ? 'Frond cards' : 'Flower cards', recipe.patchCards ?? 'off', [['off', 'Off'], ['on', 'On']], (v) => {
+        choice(patch, kind === 'fern' ? 'Frond cards' : kind === 'crop' ? 'Leaf cards' : 'Flower cards', recipe.patchCards ?? 'off', [['off', 'Off'], ['on', 'On']], (v) => {
           record()
           if (v === 'on') recipe.patchCards = v
           else delete recipe.patchCards

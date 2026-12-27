@@ -37,7 +37,7 @@ import {
   plantPresets,
   plantKind,
   plantVariants,
-  cardLayouts, hasPatchCards,
+  cardLayouts, hasPatchCards, isFarmCrop,
 } from './plants/catalog.js'
 import { resolveSpecies } from './plants/names.js'
 // Foliage dimensions use the species' reference height in 10 m units.
@@ -2521,6 +2521,8 @@ function baseRecipe(input) {
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
   if (input.phenology && phenologyId(species)) r.phenology = dateOptions(input.phenology)
+  // A detailed crop shares its sheet between leaves, skins and distant cards.
+  if (input.resolution === undefined && r.detail === 'closeup' && isFarmCrop(species)) r.resolution = 1024
   return r
 }
 export { random } from './random.js'

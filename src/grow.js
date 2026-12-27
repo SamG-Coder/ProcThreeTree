@@ -228,6 +228,9 @@ function specimen(recipe) {
 export function cardGeometry(recipe) {
   return growCards(recipe, new Batch(1), new Batch(16), random(recipe.seed))
 }
+export function lightCrop(recipe) {
+  return { wood: emptyBark(new Batch(1)), ...growCrop(recipe, new Batch(8192), random(recipe.seed), true) }
+}
 const patchGrowers = { flower: growFlowers, crop: growCrop, fern: growFern, grass: growTussock }
 export function grow(input = {}) {
   const recipe = seasonalRecipe(rules(input))

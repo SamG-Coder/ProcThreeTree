@@ -4,10 +4,25 @@ import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind, wispGrid } from './leaf-wind.js'
 import { isOrgan, proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
-import { isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
-import { cardGeometry } from './grow.js'
+import { isFarmCrop, isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
+import { cardGeometry, lightCrop } from './grow.js'
 import { seasonalRecipe } from './phenology.js'
 import { createImpostor, impostorSystems } from './impostor.js'
+
+// Crops keep solid stems and fruit until they are small on screen. Reduce a
+// second mesh, whose leaves are cards, and leave the crossed pictures for last.
+const lightGrids = new WeakMap()
+function cropGrids(tree, factor) {
+  if (factor < 0.011 || !isFarmCrop(tree.recipe.species) || !isPatchMesh(tree.recipe) || !tree.stats.leaves) return null
+  let grids = lightGrids.get(tree)
+  if (!grids) {
+    const { foliage } = lightCrop(seasonalRecipe(tree.recipe))
+    grids = { patches: foliage.lodGrids, share: tree.stats.triangles / (foliage.index.count / 3) }
+    foliage.dispose()
+    lightGrids.set(tree, grids)
+  }
+  return grids
+}
 
 // A reduced twig can lose its arch, or disappear altogether on Mobile.
 // Keep sprays and sparse shrub flowers attached to the surviving fork.
@@ -197,7 +212,8 @@ function grids(tree, factor, emit, emitLeaf) {
   vertices = triangles = 0
   const total =
     isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
-  function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids) {
+  const crop = cropGrids(tree, factor)
+  function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids, scale = step) {
     // Thin small details at mobile distances. Closed stems still need three sides,
     // and an arched blade or sphere needs a middle row to retain its silhouette.
     const sampling = factor < 0.009 ? 0.48 : factor < 0.065 ? 0.7 : 1
@@ -207,17 +223,17 @@ function grids(tree, factor, emit, emitLeaf) {
         flags = patches[k + 2]
       if (flags & wispGrid) {
         // Too small to simplify, so hairs drop out evenly and the rest widen.
-        const [keep, scale] =
+        const [keep, widen] =
           factor < 0.009 ? [0.14, 1.5] : factor < 0.065 ? [0.3, 1.38] : factor < 0.3 ? [0.58, 1.16] : [1, 1]
         if (((k / 3) * 0.61803398875) % 1 < keep) {
-          grid(offset, rows, cols, factor < 0.065 ? 1 : Math.min(rows, 2), cols, scale, undefined, translation)
+          grid(offset, rows, cols, factor < 0.065 ? 1 : Math.min(rows, 2), cols, widen, undefined, translation)
           if (host) leaves++
         }
       } else if (!(flags & 4096) || factor >= 0.065) {
         const minRows = Math.max(2, Math.round(((flags >> 6) & 63) * sampling))
         const minCols = Math.max(flags & 8192 ? 3 : 1, Math.floor((flags & 63) * sampling))
-        const h = Math.min(rows, Math.max(minRows, Math.round(rows * step)))
-        const w = Math.min(cols, Math.max(minCols, Math.round(cols * step)))
+        const h = Math.min(rows, Math.max(minRows, Math.round(rows * scale)))
+        const w = Math.min(cols, Math.max(minCols, Math.round(cols * scale)))
         grid(offset, rows, cols, h, w, 1, undefined, translation)
         if (host) leaves++
       }
@@ -226,6 +242,9 @@ function grids(tree, factor, emit, emitLeaf) {
   }
   if (tree.recipe.asset === 'nature') {
     patchesAt(0, 0, crown.lodGrids.length, null, true)
+  } else if (crop) {
+    patchesAt(0, 0, crop.patches.length, null, false, crop.patches, Math.sqrt(Math.min(1, factor * crop.share)))
+    leaves = tree.stats.leaves
   } else if (tree.recipe.planes) {
     // A single card is already two triangles. Retain the cross at range
     // before dropping to a single plane in the lowest mobile level.
@@ -312,7 +331,7 @@ function grids(tree, factor, emit, emitLeaf) {
   return {
     bark,
     leaf: { triangles, vertices },
-    stats: { triangles: bark.triangles + triangles, leaves },
+    stats: { triangles: bark.triangles + triangles, leaves, ...(crop && { solid: true }) },
   }
 }
 
@@ -409,7 +428,9 @@ export function createMeshLOD(tree, factor) {
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
-  const cards = isPatchMesh(tree.recipe) ? cardGeometry(seasonalRecipe(tree.recipe)) : null
+  const cards = isPatchMesh(tree.recipe)
+    ? (cropGrids(tree, factor) ? lightCrop : cardGeometry)(seasonalRecipe(tree.recipe))
+    : null
   if (cards && tree.recipe.shader) shadeGeometry(tree.recipe.shader, cards)
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)

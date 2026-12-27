@@ -8,11 +8,12 @@ import {
   planForest,
   findSpecies,
   findAssets,
-  planTreeLODs,
   rules,
 } from '../src/index.js'
 import { collections } from '../editor/catalog.js'
 import { specimenDetail } from '../editor/detail.js'
+import { isFarmCrop, hasPatchCards } from '../src/plants/catalog.js'
+import { Box3, Vector3 } from 'three'
 
 const crops = findSpecies({ kind: 'crop' })
 const digest = (a) => createHash('sha256').update(a).digest('hex')
@@ -65,13 +66,30 @@ test('crop models have distinct repeatable 3D structures and populated distant c
       assert.ok(coverage > 35, species + ' tile ' + quadrant)
     }
     tiles.add(digest(data))
-    const { levels } = planTreeLODs(tree, { system: 'none', count: 3 })
-    const reduced = createMeshLOD(tree, levels[1].factor)
-    assert.equal(reduced.stats.triangles, 6)
-    assert.equal(levels[1].triangles, 6)
-    assert.equal(reduced.children[1].material, tree.children[1].material)
+    if (isFarmCrop(species)) {
+      // Near levels keep solid stems and fruit. Only the last ones are crossed pictures.
+      let last = tree.stats.triangles
+      for (const factor of [0.3, 0.12, 0.028]) {
+        const reduced = createMeshLOD(tree, factor), { triangles, solid } = reduced.stats
+        const { position: p, uv: st } = reduced.children[1].geometry.attributes
+        assert.ok(solid && triangles > 100 && triangles <= last && triangles < 0.5 * tree.stats.triangles, species + ' ' + triangles)
+        assert.equal(reduced.children[1].geometry.index.count, 3 * triangles)
+        assert.ok(p.array.every(Number.isFinite) && st.array.every((v) => v > 0.5 && v < 1))
+        assert.equal(reduced.children[1].material, tree.children[1].material)
+        // The light mesh fills the same space as the full plant.
+        const box = new Box3().setFromBufferAttribute(p), size = tree.bounds.getSize(new Vector3())
+        for (const side of ['min', 'max'])
+          for (const axis of ['x', 'y', 'z'])
+            assert.ok(Math.abs(box[side][axis] - tree.bounds[side][axis]) < 0.12 * Math.max(size.x, size.y, size.z), species + ' ' + factor + ' ' + side + axis)
+        last = triangles
+        reduced.dispose()
+      }
+    }
+    const far = createMeshLOD(tree, isFarmCrop(species) ? 0.01 : 0.12)
+    assert.ok(far.stats.triangles <= 6 && !far.stats.solid, species)
+    assert.equal(far.children[1].material, tree.children[1].material)
+    far.dispose()
     assert.equal(grow({ ...recipe, density: 0 }).foliage.index.count, 0)
-    reduced.dispose()
     tree.dispose()
   }
   assert.equal(structures.size, crops.length)
@@ -124,4 +142,24 @@ test('all crop stages meet the soil without hanging blades buried in the ground'
       foliage.dispose()
     }
   }
+})
+
+test('leaf cards keep the crop and its fruit but save triangles', () => {
+  for (const species of ['Common Sunflower', 'Watermelon', 'Tomato', 'Carrot', 'Garden Strawberry']) {
+    assert.ok(hasPatchCards(species))
+    const base = { species, detail: 'closeup', resolution: 256, seed: 7 }
+    const full = createTree(base), cards = createTree({ ...base, patchCards: 'on' })
+    assert.ok(cards.stats.triangles < 0.6 * full.stats.triangles, species + ' ' + cards.stats.triangles)
+    assert.ok(cards.bounds.max.distanceTo(full.bounds.max) < 0.1 * full.bounds.getSize(new Vector3()).length(), species)
+    // The leaf picture is a real cutout: clear around the outside, solid inside.
+    const { data, width: n } = cards.maps.leaf.albedo.image
+    let clear = 0, solid = 0
+    for (let y = (3 * n) / 4; y < n; y++)
+      for (let x = n / 2; x < (3 * n) / 4; x++) data[4 * (y * n + x) + 3] > 127 ? solid++ : clear++
+    assert.ok(clear > 0.1 * (n / 4) ** 2 && solid > 0.05 * (n / 4) ** 2, species + ' ' + clear + ' ' + solid)
+    full.dispose()
+    cards.dispose()
+  }
+  // Seedlings and empty beds still work.
+  for (const extra of [{ variant: 'young' }, { density: 0 }]) createTree({ species: 'Tomato', detail: 'closeup', patchCards: 'on', resolution: 128, ...extra }).dispose()
 })

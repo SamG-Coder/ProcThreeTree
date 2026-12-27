@@ -3,7 +3,7 @@ import { foliageProfile } from '../src/foliage.js'
 import { plantKind } from '../src/catalog.js'
 import { presets } from '../src/rules.js'
 import { treeFlower } from '../src/tree-flowers.js'
-import { floweringShape, fruitShape, hasPatchMesh } from '../src/plants/catalog.js'
+import { floweringShape, fruitShape, hasPatchMesh, isFarmCrop } from '../src/plants/catalog.js'
 
 export function hasFruit(recipe) {
   const shape = organShape(recipe)
@@ -15,6 +15,8 @@ export function hasFruit(recipe) {
 
 // Keep the catalogue measurements and the first model opened by the editor in sync.
 export function specimenDetail(name, profile = 'full') {
+  // The levels of a crop all start from its detailed mesh.
+  if (isFarmCrop(name)) return 'closeup'
   if (profile !== 'full') return 'balanced'
   const shape = presets[name]?.shape
   if (
