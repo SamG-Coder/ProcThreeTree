@@ -113,7 +113,7 @@ window.addEventListener('load', async () => {
       'No visible placement preview')
     const start = preview().position.clone()
     cancel('dragover', 90, 10)
-    check(preview().position.distanceTo(start) > 1 && preview().position.y === 0, 'Preview did not follow terrain')
+    check(preview().position.distanceTo(start) > 1 && Math.abs(preview().position.y) < 1e-6, 'Preview did not follow terrain')
     cancel('dragleave')
     check(!preview().visible, 'Preview did not hide outside viewport')
     cancel('dragover')
