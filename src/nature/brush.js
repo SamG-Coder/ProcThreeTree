@@ -19,7 +19,8 @@ const { sin, cos, abs, max, round, sqrt } = Math
 // the leaf or wraps the stem. V follows growth. Keep the UV split but weld normals.
 export function makeBrush(batch, p, m, rng) {
   const grids = [],
-    seams = []
+    seams = [],
+    poles = []
   const close = p.detail === 'closeup',
     random = () => rng() * 2 - 1
   const base = colour(p.leaf),
@@ -31,8 +32,11 @@ export function makeBrush(batch, p, m, rng) {
     cols,
     tile,
     sample,
-    { wrap = false, minRows = 1, minCols = 1, fine = false, flutter = false, wisp = false } = {},
+    { wrap = false, minRows = 1, minCols = 1, fine = false, flutter = false, wisp = false, area, capped = false } = {},
   ) {
+    // A solid with its own texture layout names the part it covers: left, bottom, width and height.
+    const s = area ? (u) => area[0] + area[2] * u : (u) => ((tile % 2) + 0.024 + 0.952 * u) / 2
+    const r = area ? (t) => area[1] + area[3] * t : (t) => ((tile >> 1) + 0.024 + 0.952 * t) / 2
     const start = batch.count
     // Rows and columns use six bits each. Bits 12 and 13 mark fine details and closed cross sections.
     const flags = (fine ? 4096 : 0) | (wrap ? 8192 : 0) | (flutter ? flutterGrid : 0) | (wisp ? wispGrid : 0)
@@ -43,17 +47,12 @@ export function makeBrush(batch, p, m, rng) {
         const u = i / cols
         const [pt, c] = sample(wrap && i === cols ? 0 : u, t, j, i)
         const k = batch.count
-        batch.vertex(
-          pt,
-          up,
-          ((tile % 2) + 0.024 + 0.952 * u) / 2,
-          ((tile >> 1) + 0.024 + 0.952 * t) / 2,
-          c,
-        )
+        batch.vertex(pt, up, s(u), r(t), c)
         if (j && i) batch.quad(k - cols - 2, k - cols - 1, k, k - 1)
       }
       if (wrap) seams.push(start + j * (cols + 1), start + j * (cols + 1) + cols)
     }
+    if (capped) poles.push([start, cols], [start + rows * (cols + 1), cols])
   }
   // Parallel transport prevents a sudden half turn near the vertical on elbowed stems.
   function sweep(
@@ -265,6 +264,13 @@ export function makeBrush(batch, p, m, rng) {
       vec.fromBufferAttribute(normal, a).add(other.fromBufferAttribute(normal, b)).normalize()
       normal.setXYZ(a, ...vec)
       normal.setXYZ(b, ...vec)
+    }
+    // All vertices of a closed end share one point, and so one normal.
+    for (const [start, cols] of poles) {
+      vec.set(0, 0, 0)
+      for (let i = 0; i <= cols; i++) vec.add(other.fromBufferAttribute(normal, start + i))
+      vec.normalize()
+      for (let i = 0; i <= cols; i++) normal.setXYZ(start + i, ...vec)
     }
     g.computeBoundingBox()
     g.computeBoundingSphere()

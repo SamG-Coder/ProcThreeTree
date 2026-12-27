@@ -35,7 +35,7 @@ test('minerals have their own sub-categories beside the rocks', () => {
   assert.equal(Object.keys(collections.rocks).length, 25)
   assert.equal(findAssets({ kind: 'rock' }).length, 125)
   assert.equal(findMinerals({ tags: ['geode'] }).length, 12)
-  assert.equal(assetCatalog.at(-1).name, mineralCatalog.at(-1).name)
+  assert.equal(assetCatalog[mineralCatalog.at(-1).id].name, mineralCatalog.at(-1).name)
 })
 
 test('every crystal habit is a closed convex solid with outward faces', () => {

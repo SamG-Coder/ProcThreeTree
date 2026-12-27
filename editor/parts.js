@@ -3,6 +3,7 @@ import { geometryKeys, leafMapKeys, barkMapKeys, cutMapKeys } from '../src/desig
 import { cutEnds, cutSize } from '../src/cut-wood.js'
 import { conditionMaterial } from '../src/conditions.js'
 import { autumnMix } from '../src/autumn.js'
+import { nature } from '../src/nature/catalog.js'
 import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
 import { meshAtlas, usesBranchCards } from '../src/plants/catalog.js'
@@ -100,7 +101,9 @@ function sourceKey(part, recipe) {
         : [...natureFields.leaf, ...leafMapKeys, 'leaf', 'tips']
       return 'bamboo|' + keys.map((key) => recipe[key]).join('|')
     }
-    return 'nature|' + natureFields[part].map((k) => recipe[k]).join('|')
+    // Fruit has its colours and its stage of ripeness in the texture.
+    const more = part === 'leaf' && nature[recipe.species].kind === 'produce' ? ['leaf', 'tips', 'variant', 'variation'] : []
+    return 'nature|' + [...natureFields[part], ...more].map((k) => recipe[k]).join('|')
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)

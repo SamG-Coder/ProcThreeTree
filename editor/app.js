@@ -1663,7 +1663,7 @@ function renderInspector() {
     if (kind !== 'tree') {
       choice(
         habit,
-        kind === 'rock' ? 'Finish' : recipe.asset === 'nature' ? 'Form' : 'Growth variant',
+        kind === 'rock' ? 'Finish' : kind === 'produce' ? 'Condition' : recipe.asset === 'nature' ? 'Form' : 'Growth variant',
         recipe.variant,
         assetVariants[kind].map((v) => [v, titleCase(v)]),
         (v) => {

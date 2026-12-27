@@ -42,11 +42,13 @@ export function frame(tree, camera, aspect = 1, span = 0, figure) {
     tree.recipe?.asset === 'nature'
       ? extent.x + extent.z > extent.y * 2.4
         ? 0.71
-        : ['tube', 'barrelSponge'].includes(nature[tree.recipe.species].form)
-          ? 0.49
-          : ['fungus', 'cactus', 'herb', 'ornamental'].includes(nature[tree.recipe.species].kind)
-            ? 0.34
-            : 0.19
+        : nature[tree.recipe.species].kind === 'produce'
+          ? 0.5
+          : ['tube', 'barrelSponge'].includes(nature[tree.recipe.species].form)
+            ? 0.49
+            : ['fungus', 'cactus', 'herb', 'ornamental'].includes(nature[tree.recipe.species].kind)
+              ? 0.34
+              : 0.19
       : tree.recipe?.asset === 'rock'
         ? 0.58
         : lowPlant
