@@ -1,6 +1,7 @@
 import { countryPlants } from '../src/plants/countries/index.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { natureGroups, newGroups } from '../src/nature/catalog.js'
+import { produceGroups } from '../src/nature/produce-catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
@@ -8,6 +9,7 @@ import { studyReference } from '../src/studies/index.js'
 import {
   assetCatalog,
   mineralCatalog,
+  produceCatalog,
   countryCatalog,
   brazilBiomes,
   madagascarCollections,
@@ -155,6 +157,8 @@ export const collections = {
   crystals: minerals('Crystal'),
   ores: minerals('Ore'),
   nativeMetals: minerals('Native metal'),
+  produce: byName(produceCatalog.map((s) => s.name)),
+  ...Object.fromEntries(Object.entries(produceGroups).map(([k, { names }]) => [k, byName(names)])),
   boulders: collection(210, 218),
   stones: collection(218, 224),
   pebbles: collection(224, 230),

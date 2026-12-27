@@ -4,12 +4,14 @@ import { paintCactus } from './cactus-skin.js'
 import { morelPits } from './turned.js'
 import { leafCarpet } from './clipped.js'
 import { alpineParallel, woolRosettes } from './new-zealand-alpine.js'
+import { paintProduce } from './produce-texture.js'
 const { sin, cos, abs, exp, max, min, PI } = Math
 
 // Colours are in the mesh so stems, margins and flowers can share a single draw.
 // Four relief tiles for stem, lamina, petal and fruit. The border protects mip levels.
 export function paintNature(p, field, _, buffers) {
   if (nature[p.species].kind === 'cactus') return paintCactus(p, nature[p.species], field, buffers)
+  if (nature[p.species].kind === 'produce') return paintProduce(p, field, _, buffers)
   const { noise, cells } = field,
     { n, albedo, orm, height } = buffers
   const { kind, form, collection } = nature[p.species],
