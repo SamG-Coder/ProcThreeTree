@@ -468,15 +468,75 @@ body.forest #previewTools {
 }
 #gizmo {
   position: absolute;
-  right: 20px;
-  top: 16px;
-  width: 74px;
-  height: 74px;
+  right: 14px;
+  top: 10px;
+  width: 84px;
+  aspect-ratio: 1;
   pointer-events: none;
+  isolation: isolate;
 }
 #gizmo svg {
+  position: absolute;
+  inset: 0;
   height: 100%;
   width: 100%;
+  stroke-width: 1.8;
+}
+#gizmo button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1;
+  pointer-events: auto;
+  transition: none;
+}
+/* The ball is smaller than the part that takes the click. */
+#gizmo button::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 50%;
+  border: 1.5px solid var(--axis);
+  background: color-mix(in srgb, var(--axis) 20%, var(--float));
+}
+#gizmo .positive {
+  color: #fff;
+}
+#gizmo .positive::before {
+  background: var(--axis);
+}
+#gizmo .back::before {
+  opacity: 0.7;
+}
+#gizmo button:hover::before {
+  inset: 1px;
+  opacity: 1;
+}
+#gizmo button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+@media (pointer: coarse) {
+  #gizmo {
+    top: 6px;
+  }
+  #gizmo button {
+    width: 30px;
+    height: 30px;
+  }
+  #gizmo button::before {
+    inset: 5px;
+  }
 }
 #tools,
 #lightPanel,
@@ -1047,9 +1107,7 @@ main.clean aside {
     top: 12px;
   }
   #gizmo {
-    right: 10px;
-    top: 8px;
-    width: 58px;
+    right: 8px;
   }
   #busy {
     top: 60px;
@@ -1132,11 +1190,6 @@ main.clean aside {
   .brand svg {
     width: 24px;
     margin: 0;
-  }
-  #gizmo {
-    width: 52px;
-    right: 7px;
-    top: 10px;
   }
   .top {
     top: 10px;
