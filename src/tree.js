@@ -181,6 +181,7 @@ export class ThreeJSTreeGen extends T.Group {
           'barkType',
           'weathering',
           'spots',
+          'spines',
           'roughness',
           'veins',
           'resolution',

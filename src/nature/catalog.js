@@ -364,6 +364,7 @@ function makePreset(m) {
       bladeCount: m.height > 12 ? 12 : 9,
       bladeScale: 1,
     } : {}),
+    ...(m.kind === 'cactus' ? { weathering: 0.4, spines: 'mesh' } : {}),
     species: m.name,
     asset: 'nature',
     seed: m.seed,
@@ -398,6 +399,7 @@ export const natureLimits = {
   lean: [-0.5, 0.5],
   variation: [0, 1],
   roughness: [0.18, 1],
+  weathering: [0, 1],
   veins: [0, 1],
   seed: [0, 999999],
 }
