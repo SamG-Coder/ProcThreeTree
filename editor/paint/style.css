@@ -35,6 +35,7 @@ body.painting {
   grid-template-rows: 1fr;
 }
 body.painting main {
+  grid-row: 1;
   display: block !important;
 }
 body.painting main #stage {
