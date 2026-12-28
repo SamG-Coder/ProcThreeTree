@@ -21,6 +21,14 @@ window.addEventListener('load', async () => {
   check(el('home').href === new URL('./', location.href).href, 'Studio home link')
   const repo = el('github')
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
+  const workspace = document.querySelector('body > main')
+  const workspaceHeight = workspace.offsetHeight
+  const extra = document.createElement('div')
+  extra.textContent = 'Extra toolbar'
+  document.body.prepend(extra)
+  const heightWithExtra = workspace.offsetHeight
+  extra.remove()
+  check(heightWithExtra === workspaceHeight, 'Extra body element resized the workspace')
   progress('Library thumbnails')
   await document.fonts.ready
   check(el('trees').querySelectorAll('.tree').length < 80, 'The whole library is in the document')

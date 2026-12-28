@@ -81,7 +81,18 @@ body {
   height: 100dvh;
   display: grid;
   grid-template-rows: 58px minmax(0, 1fr) 30px;
+  grid-auto-rows: 0;
   overflow: hidden;
+}
+/* Extra elements inserted into the body must not move the editor into the footer row. */
+body > header {
+  grid-area: 1 / 1;
+}
+body > main {
+  grid-area: 2 / 1;
+}
+body > footer {
+  grid-area: 3 / 1;
 }
 header,
 footer,
