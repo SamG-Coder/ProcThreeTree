@@ -12,7 +12,7 @@ Only Python 3.9+ and numpy are needed (Blender ships both).
 """
 bl_info = {
     "name": "TreeGen to GIANTS (FS25)", "author": "SamG-Coder and contributors",
-    "version": (1, 0, 0), "blender": (4, 3, 0), "category": "Import-Export",
+    "version": (2, 30, 1), "blender": (4, 3, 0), "category": "Import-Export",
     "location": "File > Import > TreeGen to GIANTS (.i3d), 3D View > Sidebar > TreeGen",
 }
 
@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = "1.0.0"
+VERSION = "2.30.1"
 STUDIO = "http://127.0.0.1:47831/blender"
 DEFAULT_GAME_DIRS = (
     r"C:\Program Files (x86)\Steam\steamapps\common\Farming Simulator 25",

@@ -1,6 +1,6 @@
 {
   "name": "com.samgcoder.treegen",
-  "version": "1.0.0",
+  "version": "2.30.1",
   "displayName": "TreeGen Studio",
   "description": "Native TreeGen LOD, wind and collision importer with a local Studio bridge",
   "unity": "6000.0",

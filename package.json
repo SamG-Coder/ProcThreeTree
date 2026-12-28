@@ -53,6 +53,7 @@
     "test:languages": "node scripts/studio-strings.js --check && node test/gpu.js --editor --languages",
     "test:panels": "node test/gpu.js --editor --mobile && node test/gpu.js --editor --impostors && node test/gpu.js --editor --impostors --mobile && node test/gpu.js --editor --effects",
     "library:stats": "node scripts/library-stats.js",
+    "plugins:version": "node scripts/plugin-versions.js",
     "release:pack": "node scripts/release.js"
   },
   "peerDependencies": {

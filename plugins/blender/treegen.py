@@ -1,7 +1,7 @@
 """Install this file as a Blender add-on, or use it from Blender in background mode."""
 bl_info = {
     "name": "TreeGen Studio", "author": "SamG-Coder and contributors",
-    "version": (1, 1, 0), "blender": (4, 3, 0), "category": "Import-Export",
+    "version": (2, 30, 1), "blender": (4, 3, 0), "category": "Import-Export",
     "location": "File > Import and 3D View > Sidebar > TreeGen",
 }
 import atexit

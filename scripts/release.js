@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { join, resolve } from 'node:path'
 import { zipSync, unzipSync } from 'fflate'
 import { buildDocs, site, sitemap } from './docs.js'
+import { pluginVersions } from './plugin-versions.js'
 import { spriteProjects } from './sprite-projects.js'
 
 const { name, version } = JSON.parse(readFileSync('package.json'))
@@ -14,6 +15,8 @@ if (
   /<(script[^>]* src=|link rel="stylesheet")/i.test(html.toString().split('<script type="module">')[0])
 )
   throw Error('Run npm run build before packaging the current version')
+if (pluginVersions(version).some(({ found, wanted }) => found !== wanted))
+  throw Error('Run npm run plugins:version before packaging the current version')
 rmSync(output, { recursive: true, force: true })
 mkdirSync(output, { recursive: true })
 writeFileSync(join(output, 'index.html'), html)
