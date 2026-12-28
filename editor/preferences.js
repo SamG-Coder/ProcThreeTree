@@ -4,7 +4,15 @@ import { languages, setLanguage } from './locales/index.js'
 import { syncPicker } from './picker.js'
 
 const key = 'treegen-foliage-v1'
-const defaults = { pine: 100, tree: 100, cutout: false, language: 'auto', unity: 'standard' }
+const defaults = {
+  pine: 100,
+  tree: 100,
+  cutout: false,
+  language: 'auto',
+  unity: 'standard',
+  maps: 'obj',
+  normals: 'opengl',
+}
 const percent = (n) => (Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100)
 export function readPreferences() {
   try {
@@ -15,6 +23,8 @@ export function readPreferences() {
         tree: percent(value.tree),
         cutout: value.cutout === true,
         unity: value.unity === 'graph' ? 'graph' : 'standard',
+        maps: value.maps === 'gltf' ? 'gltf' : 'obj',
+        normals: value.normals === 'directx' ? 'directx' : 'opengl',
         language: languages.includes(value.language) ? value.language : 'auto',
       }
   } catch {
@@ -26,6 +36,8 @@ const current = readPreferences()
 export const exportCutout = () => current.cutout
 // Which shader the Unity plugin gives an exported tree: standard or graph.
 export const unityShader = () => current.unity
+// Which way up the PNGs of Export → PBR textures are, and where their normals point.
+export const textureOptions = () => ({ maps: current.maps, normals: current.normals })
 
 // Called only when starting a fresh specimen. Projects, undo, edits and
 // the package API stay independent of this browser's preferences.
@@ -51,6 +63,10 @@ export function setupPreferences(notify) {
     el('forceCutout').checked = values.cutout
     el('unityShader').value = values.unity
     syncPicker(el('unityShader'))
+    el('mapLayout').value = values.maps
+    syncPicker(el('mapLayout'))
+    el('mapNormals').value = values.normals
+    syncPicker(el('mapNormals'))
     el('studioLanguage').value = values.language
     syncPicker(el('studioLanguage'))
   }
@@ -87,6 +103,8 @@ export function setupPreferences(notify) {
     for (const type of types) current[type] = el(type + 'Opacity').valueAsNumber
     current.cutout = el('forceCutout').checked
     current.unity = el('unityShader').value
+    current.maps = el('mapLayout').value
+    current.normals = el('mapNormals').value
     const changed = current.language !== el('studioLanguage').value
     current.language = el('studioLanguage').value
     if (changed) setLanguage(current.language)

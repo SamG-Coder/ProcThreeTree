@@ -43,9 +43,9 @@ export function setupExportMenu() {
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
     event.preventDefault()
     if (menu.hidden) open()
-    const actions = [...menu.querySelectorAll('button:enabled, select:enabled, summary, a')].filter(
-      (el) => el.offsetWidth,
-    )
+    const actions = [
+      ...menu.querySelectorAll('button:enabled, select:enabled, input, summary, a'),
+    ].filter((el) => el.offsetWidth)
     const index = actions.indexOf(document.activeElement)
     const next = event.key === 'ArrowDown' ? index + 1 : index <= 0 ? actions.length - 1 : index - 1
     actions[next % actions.length]?.focus()

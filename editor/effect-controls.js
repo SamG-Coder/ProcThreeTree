@@ -145,6 +145,7 @@ export function effectControls(uniforms, redraw) {
     if (!names.length) divided = false
     const visible = !dock.hidden && names.length && !original
     peek.hidden = !names.length
+    $('bakeEffectsRow').hidden = !names.length
     peek.title = original ? 'Show effects' : 'Show original'
     peek.setAttribute('aria-label', peek.title)
     peek.innerHTML = svg(original ? 'EyeOff' : 'Eye')
@@ -242,6 +243,9 @@ export function effectControls(uniforms, redraw) {
       dock.hidden = !enabled
       if (!enabled) open(false)
       refresh(false)
+    },
+    get names() {
+      return groups.map((group) => group.name).filter(Boolean)
     },
     get selected() {
       return !clear.disabled

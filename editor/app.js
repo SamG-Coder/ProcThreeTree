@@ -42,7 +42,8 @@ import { closeExportMenu, setupExportMenu } from './export-menu.js'
 import './export-menu.css'
 import { conditionLabels, titleCase } from './library-filters.js'
 import { setupWorkspace } from './workspace.js'
-import { presetOpacity, setupPreferences } from './preferences.js'
+import { presetOpacity, setupPreferences, textureOptions } from './preferences.js'
+import { bakeEffects } from './effect-textures.js'
 import './preferences.css'
 import { hasFruit, specimenDetail as defaultDetail } from './detail.js'
 import {
@@ -2699,6 +2700,7 @@ $('roblox').onclick = async () => {
   exportRoblox(tree, lod.profile, filename())
 }
 const modelFormats = ['glb', 'shaderWind', 'gltf', 'obj', 'objFile', 'ptt', ...meshFormats]
+const effectFormats = ['glb', 'gltf', 'obj', 'fbx', 'usdz', 'bundle', 'maps']
 for (const action of [
   ...modelFormats,
   'shaderGraph',
@@ -2719,8 +2721,12 @@ for (const action of [
       return
     }
     document.body.inert = true
+    let baked = null
+    const dress = (model) => baked?.dress(model) ?? model
     try {
-      const name = filename()
+      if (effectFormats.includes(action) && effects.names.length && $('bakeEffects').checked)
+        baked = bakeEffects(renderer, tree, effects.snapshot())
+      const name = filename() + (baked ? '-' + effects.names.join('-').toLowerCase() : '')
       if (action === 'shaderGraph') download(graphArchive(tree.recipe.shader), name + '-shader.zip')
       else if (action === 'engine')
         download(enginePack(tree, settings(), windSettings), name + '.treegen')
@@ -2735,7 +2741,8 @@ for (const action of [
       } else if (modelFormats.includes(action)) {
         const collision = createTreeColliders(tree, lod.collision)
         const base = planTreeLODs(tree, lod).levels[0]
-        const model = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
+        const lodModel = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
+        const model = dress(lodModel)
         try {
           if (action === 'obj') download(await obj(model, collision), name + '-obj.zip')
           else if (action === 'objFile') download(objMesh(model), name + '.obj')
@@ -2750,13 +2757,18 @@ for (const action of [
             download(await shaderBundle(model, windSettings), name + '-shader-wind.zip')
           else download(await glb(model, action === 'glb', collision), name + '.' + action)
         } finally {
-          if (model !== tree) model.dispose()
+          if (lodModel !== tree) lodModel.dispose()
         }
       } else if (action === 'bundle') {
         const a = lod.system === 'none' ? null : await ensureAtlas()
         if (lod.system !== 'none' && !a) return
-        const files = await lodBundle(renderer, tree, a, settings(), (i, n) =>
-          notify('Exporting mesh ' + i + ' / ' + n + '…', true),
+        const files = await lodBundle(
+          renderer,
+          tree,
+          a,
+          settings(),
+          (i, n) => notify('Exporting mesh ' + i + ' / ' + n + '…', true),
+          dress,
         )
         download(files, name + '-lod.zip')
         notify('LOD bundle exported')
@@ -2764,7 +2776,8 @@ for (const action of [
         const a = await ensureAtlas()
         if (!a) return
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
-      } else if (action === 'maps') download(await textures(tree), name + '-maps.zip')
+      } else if (action === 'maps')
+        download(await textures(dress(tree), textureOptions()), name + '-maps.zip')
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
@@ -2782,6 +2795,7 @@ for (const action of [
     } catch (error) {
       notify('Export failed. ' + error.message)
     } finally {
+      baked?.dispose()
       document.body.inert = false
     }
   }

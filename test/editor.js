@@ -55,6 +55,9 @@ window.addEventListener('load', async () => {
   check(el('pineMode').value === 'BLEND', 'Pine blend preview')
   el('forceCutout').click()
   check(el('unityShader').value === 'standard', 'Default Unity shader')
+  check(el('mapLayout').value === 'obj' && el('mapNormals').value === 'opengl', 'Default PBR textures')
+  el('mapLayout').value = 'gltf'
+  el('mapNormals').value = 'directx'
   el('unityShader').value = 'graph'
   el('preferencesForm').requestSubmit()
   check(
@@ -64,6 +67,10 @@ window.addEventListener('load', async () => {
   el('openSettings').click()
   check(el('forceCutout').checked && el('treeOpacity').value === '100', 'Independent export settings')
   check(el('unityShader').value === 'graph', 'Stored Unity shader')
+  check(
+    el('mapLayout').value === 'gltf' && el('mapNormals').value === 'directx',
+    'Stored PBR textures',
+  )
   el('restorePreferences').click()
   el('preferencesForm').requestSubmit()
   check(el('stats').innerText.includes('leaves'), 'Missing mesh ' + el('toast').innerText)
@@ -660,6 +667,7 @@ window.addEventListener('load', async () => {
   el('openSettings').click()
   el('treeOpacity').value = 60
   check(el('unityShader').value === 'standard', 'Restored Unity shader')
+  check(el('mapLayout').value === 'obj' && el('mapNormals').value === 'opengl', 'Restored PBR textures')
   el('unityShader').value = 'graph'
   el('forceCutout').click()
   el('preferencesForm').requestSubmit()

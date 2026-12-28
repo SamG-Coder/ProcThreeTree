@@ -17,7 +17,7 @@ import { USDZExporter } from 'three/addons/exporters/USDZExporter.js'
 import * as T from 'three'
 import { zipSync, strToU8, strFromU8 } from 'fflate'
 
-export function canvasFrom({ data, width, height }, flip = false, channel = '') {
+export function canvasFrom({ data, width, height }, flip = false, channel = '', invertY = false) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -36,6 +36,7 @@ export function canvasFrom({ data, width, height }, flip = false, channel = '') 
       bytes[i + 3] = 255
     }
   }
+  if (invertY) for (let i = 1; i < image.data.length; i += 4) image.data[i] = 255 - image.data[i]
   ctx.putImageData(image, 0, 0)
   return canvas
 }
@@ -53,7 +54,7 @@ export function download(data, file) {
 // Three's glTF channel packing and normal conversion both use drawImage.
 export function canvasMaterial(material) {
   const mat = material.clone()
-  for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
+  for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap']) {
     // The packed channels share a texture in both tree and site exports.
     if (k === 'aoMap' && material.aoMap === material.roughnessMap) {
       mat.aoMap = mat.roughnessMap
@@ -197,6 +198,18 @@ export async function customLeafGLB(source, leaves) {
   }
 }
 
+// A rigged tree with its wind loop, for engines that prefer FBX to glTF.
+export function rigFBX(rig, animations = []) {
+  // The exporter leaves out a scene, and bones without a parent in the file are
+  // lost in Blender. A plain group is written and holds them.
+  const group = new T.Group()
+  group.name = rig.name
+  group.children.push(...exportGroup(rig, null, false, exportCutout()).children)
+  for (const child of group.children) child.parent = group
+  group.updateMatrixWorld(true)
+  return new FBXExporter().parseSync(group, { unitScale: 100, fps: 30, animations })
+}
+
 export const meshFormats = ['fbx', 'usdz', 'stl', 'ply']
 export async function meshFile(tree, format) {
   const group = exportGroup(tree, null, format === 'usdz')
@@ -215,7 +228,15 @@ export async function meshFile(tree, format) {
       throw Error('Unsupported model format')
   }
 }
-async function textureEntries(tree, separateOpacity = false) {
+// OBJ counts V from the bottom of an image. GLB, glTF and the FBX file count it from
+// the top, so their images are the other way up. A normal map's green channel
+// points along V and has to turn round with the image.
+function textureLayout({ maps = 'obj', normals = 'opengl' } = {}) {
+  const flip = maps === 'obj'
+  return { flip, invertY: flip === (normals === 'directx') }
+}
+async function textureEntries(tree, separateOpacity = false, layout = textureLayout()) {
+  const { flip, invertY } = layout
   const files = {
     'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)),
     ...shaderFiles(tree.recipe.shader),
@@ -226,7 +247,9 @@ async function textureEntries(tree, separateOpacity = false) {
     for (const [name, texture] of Object.entries(maps)) {
       // MTL readers multiply map_Kd alpha by map_d, cutting away thin blades twice.
       const rgbOnly = separateOpacity && part === 'leaf' && name === 'albedo'
-      const blob = await png(canvasFrom(texture.image, true, rgbOnly ? 'rgb' : name))
+      const blob = await png(
+        canvasFrom(texture.image, flip, rgbOnly ? 'rgb' : name, name === 'normal' && invertY),
+      )
       files[(tree.recipe.asset === 'rock' ? 'stone' : part) + '-' + name + '.png'] = new Uint8Array(
         await blob.arrayBuffer(),
       )
@@ -234,7 +257,7 @@ async function textureEntries(tree, separateOpacity = false) {
     if (tree.recipe.shader || tree.recipe.paint?.textures?.some((l) => l.target === part)) {
       const prefix = tree.recipe.asset === 'rock' ? 'stone' : part
       for (const channel of ['ao', 'roughness', 'metallic', 'height']) {
-        const canvas = canvasFrom(maps.orm.image, true, channel)
+        const canvas = canvasFrom(maps.orm.image, flip, channel)
         const blob = await png(canvas)
         canvas.width = canvas.height = 1
         files[prefix + '-' + channel + '.png'] = new Uint8Array(await blob.arrayBuffer())
@@ -248,7 +271,7 @@ async function textureEntries(tree, separateOpacity = false) {
     files['bark-height.png']
   )
     return files
-  const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
+  const height = await png(canvasFrom(tree.maps.bark.orm.image, flip, 'height'))
   files[tree.recipe.asset === 'rock' ? 'stone-height.png' : 'bark-height.png'] = new Uint8Array(
     await height.arrayBuffer(),
   )
@@ -309,12 +332,13 @@ async function atlasEntries(renderer, atlas, recipe) {
   return files
 }
 
-export async function textures(tree) {
-  const files = await textureEntries(tree)
+export async function textures(tree, options) {
+  const layout = textureLayout(options)
+  const files = await textureEntries(tree, false, layout)
   if (tree.recipe.paint) {
     for (const { target, overlay, albedo } of flatten(tree)) {
       for (const [key, image] of Object.entries({ overlay, albedo })) {
-        const blob = await png(canvasFrom(image, true))
+        const blob = await png(canvasFrom(image, layout.flip))
         files[`${target}-paint-${key}.png`] = new Uint8Array(await blob.arrayBuffer())
       }
     }
@@ -344,7 +368,7 @@ async function objMaterials(tree) {
 Kd 1 1 1
 map_Kd ${part}-albedo.png
 norm ${part}-normal.png
-${files[part + '-roughness.png'] ? 'map_Pr ' + part + '-roughness.png\nmap_Pm ' + part + '-metallic.png\nmap_Ka ' + part + '-ao.png\ndisp ' + part + '-height.png\n' : ''}${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
+${files[part + '-roughness.png'] ? 'map_Pr ' + part + '-roughness.png\nmap_Pm ' + part + '-metallic.png\nmap_Ka ' + part + '-ao.png\ndisp ' + part + '-height.png\n' : ''}${files[part + '-emissive.png'] ? 'Ke 1 1 1\nmap_Ke ' + part + '-emissive.png\n' : ''}${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
 `,
       )
       .join('\n'),
@@ -403,12 +427,20 @@ async function objLevel(tree, source, files, prefix = '') {
 
 // Serialize one level at a time. The editor retains the original tree, and
 // each temporary mesh is released before creating the next one.
-export async function lodBundle(renderer, tree, atlas, options = {}, progress = () => {}) {
+export async function lodBundle(
+  renderer,
+  tree,
+  atlas,
+  options = {},
+  progress = () => {},
+  dress = (m) => m,
+) {
   const plan = planTreeLODs(tree, options)
   const format = options.format ?? 'glb'
   const shared = format === 'glb-scenes'
   if (!shared && !['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
-  const base = format === 'obj' && plan.levels[0].factor === 1 ? objSnapshot(tree) : tree
+  const source = dress(tree)
+  const base = format === 'obj' && plan.levels[0].factor === 1 ? objSnapshot(source) : source
   const collision = createTreeColliders(tree, options.collision ?? 'none')
   const files = { ...collisionFiles(collision), ...(format === 'obj' ? await objMaterials(base) : {}) }
   files['recipe.json'] = strToU8(JSON.stringify(plantProject(tree.recipe, options), null, 2))
@@ -422,7 +454,8 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       continue
     }
     progress(level.level + 1, plan.count)
-    const model = level.factor === 1 ? base : createMeshLOD(tree, level.factor)
+    const lod = level.factor === 1 ? null : createMeshLOD(tree, level.factor)
+    const model = lod ? dress(lod) : base
     try {
       if (shared) {
         const group = tree.recipe.paint?.layers.some((l) => l.visible && l.data)
@@ -439,12 +472,12 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       level.file = 'LOD' + level.level + '.' + format
       files[level.file] =
         format === 'obj'
-          ? await objLevel(model, model === base ? tree : model, files, `LOD${level.level}-`)
+          ? await objLevel(model, model === base ? source : model, files, `LOD${level.level}-`)
           : format === 'glb'
             ? new Uint8Array(await glb(model, true, collision))
             : strToU8(await glb(model, false, collision))
     } finally {
-      if (model !== base) model.dispose()
+      lod?.dispose()
     }
   }
   if (shared) {

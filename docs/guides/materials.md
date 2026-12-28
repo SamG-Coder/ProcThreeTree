@@ -87,6 +87,18 @@ Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=s
 
 **Export → PBR textures** includes the recipe, three maps each for bark, leaves and any cut wood, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 
+Choose the format of the model you use these textures with in **Export → Settings → PBR textures match**:
+
+| Your model | PBR textures match | Normal maps |
+| --- | --- | --- |
+| OBJ | **OBJ** (default) | **OpenGL** for Blender and Unity, **DirectX** for Unreal |
+| GLB, glTF or an LOD bundle of them | **GLB, glTF and FBX** | **OpenGL** for Blender and Unity, **DirectX** for Unreal |
+| FBX | **GLB, glTF and FBX** | **OpenGL** for Blender and Unity, **DirectX** for Unreal |
+
+OBJ counts texture rows from the bottom and glTF from the top, so the images are upside down to each other. The green channel of the normal map turns round with them. Flipping the PNGs by hand leaves the green channel wrong. **OpenGL** with **GLB, glTF and FBX** gives the same images as inside the GLB. The normal map embedded in TreeGen's FBX is DirectX, as Unreal expects. Invert its green channel in Blender or Unity.
+
+If you edit a GLB in Blender and send it on to Unreal, keep the UVs and choose **GLB, glTF and FBX** with **DirectX**.
+
 ## How bark is generated
 
 [![Previous and current English Oak bark rendered under the same side light](../images/bark-comparison.webp)](https://samg-coder.github.io/ProcThreeTree/?view=bark)

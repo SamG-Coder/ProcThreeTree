@@ -14,6 +14,14 @@ Choose one tile per row. Move its slider to adjust strength. Select the same til
 
 **Play** and **Pause** control model effects, seasonal snowfall and twinkling lights, even without a selected layer. Motion starts paused if your device requests reduced motion. Wind and turntable rotation have their own toolbar buttons.
 
-[Export → Sprite & sheet](sprites.md) can bake the selected layers into the sprite. Effects leave the recipe, project link, undo history, mesh, PBR maps, viewport PNG and impostor atlas unchanged. Reloading clears the test. For a condition stored in the recipe, choose **Shape → Growth form**.
+## Export the effects
+
+[Export → Sprite & sheet](sprites.md) can bake the selected layers into the sprite. For textures, open **Export** and tick **Include current effects in textures**. It works with GLB, glTF, FBX, USDZ, OBJ ZIP, the meshes of an LOD bundle and **PBR textures**. The file name lists the effects, such as `english-oak-42-autumn-snow-maps.zip`.
+
+To change seasons on one tree in a game, export the model once, then export **PBR textures** for each season. The mesh, UVs and normal maps stay the same, so you can switch or blend the albedo and ORM textures. Choose the format of your model under **Settings → PBR textures match**. **Fire** adds an emissive map for the glowing cracks.
+
+A texture repeats over all leaves and the whole trunk, so it shows a typical part of the tree. Snow does not collect only on top and moss does not stop above the roots. Each quarter of the leaf atlas changes on its own, which keeps mixed colours in autumn. Lost leaves become transparent. Particles, mist, bending and motion stay in the preview. Engine plugins, skeletal meshes and the impostor atlas export without effects.
+
+Without the tick, effects leave every export as it was. They never change the recipe, project link, undo history, mesh, viewport PNG or impostor atlas. Reloading clears the test. For a condition stored in the recipe, choose **Shape → Growth form**.
 
 Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare, Path trace and impostor diagnostic views suspend them. An impostor uses its captured colours, normals and depth to estimate leaf coverage. It cannot reveal branches hidden by the foliage when it was baked. Use Mesh to inspect individual leaves and branches.

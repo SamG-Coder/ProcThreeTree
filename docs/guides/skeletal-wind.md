@@ -10,7 +10,7 @@
 2. Set the **Bone budget** for trees and shrubs. Start with 64. Try 16 or 32 for a stand of trees, or 128 or 256 for finer control near the camera. The count includes the fixed root. A small model may need fewer bones.
 3. Use **Bones** to inspect the joints. Switch to three or nine instances and drag a branch, or press **Push** to move the centre plant. The ring shows the contact radius as a fraction of plant height. Drag empty space to orbit. Hold Shift while dragging to orbit from anywhere.
 4. Adjust wind strength, speed and direction. At 1× the loop lasts six seconds. Set strength to zero to isolate contact. Pause to inspect a pose and resume to watch the branch settle.
-5. Download a binary **GLB** or a self-contained **glTF**. Leave **Include wind loop** checked to add a standard quaternion animation named `Wind`. Clear it to export just the rigged model in its bind pose.
+5. Download a binary **GLB**, a self-contained **glTF** or an **FBX**. Leave **Include wind loop** checked to add a standard quaternion animation named `Wind`. Clear it to export just the rigged model in its bind pose.
 
 Each file contains **one model** with embedded materials, joint hierarchy, inverse bind matrices and up to four normalised weights per vertex. An importer can play the wind clip or drive the bones directly. The instance layout, contact indicator and live pushes belong to the preview. Your game supplies contact events and instancing at runtime. The usual **3D model**, **Roblox Studio** and **LOD bundle** exports remain static.
 

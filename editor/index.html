@@ -86,6 +86,7 @@
         <div id="sceneDownloads">
           <h3>Scene export target</h3>
         </div>
+        <label id="bakeEffectsRow" class="assetOnly" title="Applies to GLB, glTF, FBX, USDZ, OBJ ZIP, LOD meshes and PBR textures" hidden><input id="bakeEffects" type="checkbox" />@Sparkles Include current effects in textures</label>
         <div class="exportColumns">
           <div class="assetOnly">
             <h3>3D models</h3>
@@ -95,7 +96,7 @@
             <button id="objFile" title="Single OBJ file without textures">@Box Wavefront mesh <em>.obj</em></button>
             <button id="obj" title="OBJ, MTL, textures and leaf mask">@Box Model + materials <em>OBJ ZIP</em></button>
             <h3>Rigging &amp; LODs</h3>
-            <button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF</em></button>
+            <button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF / FBX</em></button>
             <button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button>
           </div>
           <div>
@@ -106,7 +107,7 @@
               <button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button>
               <button id="shaderWind">@Wind Shader wind <em>GLB + JS</em></button>
               <h3>Textures &amp; images</h3>
-              <button id="maps">@Images PBR textures <em>ZIP</em></button>
+              <button id="maps" title="Choose their orientation in Settings">@Images PBR textures <em>ZIP</em></button>
               <button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button>
               <button id="sprites" aria-haspopup="dialog">@LayoutGrid Sprite &amp; sheet <em>PNG / ZIP</em></button>
             </div>
@@ -214,6 +215,9 @@
           <p>Applies to GLB, glTF and engine plugins. Leaves at 100% use alpha cutout for depth and shadows. Lower values use BLEND in glTF.</p>
           <label class="cutoutSetting">Unity shader<select id="unityShader"><option value="standard">Standard</option><option value="graph">Shader Graph</option></select></label>
           <p>Standard works in Built-in, URP and HDRP projects. Shader Graph is for URP and opens in Unity’s graph editor. You can switch each tree in Unity later.</p>
+          <label class="cutoutSetting">PBR textures match<select id="mapLayout"><option value="obj">OBJ</option><option value="gltf">GLB, glTF and FBX</option></select></label>
+          <label class="cutoutSetting">Normal maps<select id="mapNormals"><option value="opengl">OpenGL (+Y)</option><option value="directx">DirectX (−Y)</option></select></label>
+          <p>For Export → PBR textures. Choose the format of the model you use the textures with. Blender and Unity read OpenGL normals, Unreal reads DirectX.</p>
           <button id="forest" type="button">@Trees Legacy Terrain @ChevronRight</button>
           <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
         </div>
@@ -654,7 +658,7 @@
             <strong>Model effects</strong>
             <button id="effectClear" title="Clear all effects">@RotateCcw Clear</button>
           </div>
-          <p>Use Export → Sprite &amp; sheet to bake these effects.</p>
+          <p>Export can bake these effects into sprites and textures.</p>
           <div id="effectGroups"></div>
           <div class="effectRow effectActions">
             <button id="effectMotion">@Pause Pause</button>
@@ -933,7 +937,7 @@
           <label>Direction<input id="rigDirection" type="range" min="0" max="360" step="5" value="0" /><output for="rigDirection"></output></label>
           <label title="Contact radius as a percentage of plant height">Push radius<input id="rigRadius" type="range" min="5" max="70" value="28" /><output for="rigRadius"></output></label>
           <div class="rigFile">
-            <label>File format<select id="rigFormat"><option value="glb">GLB</option><option value="gltf">glTF</option></select></label>
+            <label>File format<select id="rigFormat"><option value="glb">GLB</option><option value="gltf">glTF</option><option value="fbx">FBX</option></select></label>
             <label><input id="rigClip" type="checkbox" checked />Include wind loop <span id="rigDuration"></span></label>
             <p>Exports one skinned model. Instance placement and contact stay in the preview.</p>
             <div id="rigError" role="alert" hidden></div>

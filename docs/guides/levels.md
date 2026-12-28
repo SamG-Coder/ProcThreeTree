@@ -55,7 +55,7 @@ For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See
 | [Unity, Unreal or Godot](../engines/plugins.md) | **Export → Engine plugins** | Mesh LODs, PBR maps, wind and optional collision in a `.treegen` file |
 | [Unreal Nanite](../engines/plugins.md#unreal) | **Export → Unreal Nanite** | Full source for the Unreal plugin to build a Nanite Static Mesh |
 | [Blender and BlenderCLI](../engines/plugins.md#blender) | **Engine plugins** or **Misc → BlenderCLI** | Editable meshes and packed materials via `.treegen` or `.ptt` |
-| [A skinned model](skeletal-wind.md) | **Export → Skeletal mesh** | GLB or embedded glTF with bones, weights and an optional wind loop |
+| [A skinned model](skeletal-wind.md) | **Export → Skeletal mesh** | GLB, embedded glTF or FBX with bones, weights and an optional wind loop |
 | [A Roblox model](../engines/formats.md#roblox-studio) | [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) | Textured GLB in studs or editable RBXMX blocks |
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |

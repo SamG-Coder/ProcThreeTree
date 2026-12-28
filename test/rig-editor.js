@@ -90,8 +90,12 @@ window.addEventListener('load', async () => {
     !bind.animations && bind.skins.length > 0 && bind.buffers[0].uri.startsWith('data:'),
     'Expected embedded bind pose',
   )
+  await open()
+  select('rigFormat', 'fbx')
+  const fbx = new Uint8Array(await (await save('fbx')).arrayBuffer())
+  check(new TextDecoder().decode(fbx.subarray(0, 18)) === 'Kaydara FBX Binary', 'Invalid FBX')
   check(before === (await recipe()), 'Skeletal export changed the project')
   await report(
-    'PASS skeletal preview, bone budget, wind clip, single GLB, glTF bind pose and clean recipe',
+    'PASS skeletal preview, bone budget, wind clip, single GLB, glTF bind pose, FBX and clean recipe',
   )
 })

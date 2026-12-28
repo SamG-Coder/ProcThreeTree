@@ -152,6 +152,12 @@ window.addEventListener('load', async () => {
     [el('undo').disabled, el('redo').disabled].join() === history,
     'Effect edit entered undo history',
   )
+  // Only a tick puts the effects into a file, and the tree keeps its own textures.
+  check(!el('bakeEffectsRow').hidden && !el('bakeEffects').checked, 'Effects have to be chosen for export')
+  el('bakeEffects').click()
+  check((await fingerprint('glb')) !== glb, 'The effects are missing in the GLB')
+  el('bakeEffects').click()
+  check((await fingerprint('glb')) === glb, 'Exporting effects changed the tree')
   el('effectPeek').click()
   const peek = await pixels()
   check(handle.hidden && delta(peek, base) < 1500, 'Show original did not restore the original')

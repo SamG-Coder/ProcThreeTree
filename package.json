@@ -38,7 +38,7 @@
     "test:trace": "node test/gpu.js --trace && node test/gpu.js --editor --preview",
     "test:forest": "node test/gpu.js --forest-lod && node test/gpu.js --wind-angles && node test/gpu.js --forest-export && node test/gpu.js --editor --forest && node test/gpu.js --editor --tools",
     "test:exports": "npm run test:formats && npm run test:models-1 && npm run test:models-2 && npm run test:models-3 && npm run test:models-4 && npm run test:models-5 && npm run test:models-6 && npm run test:models-7 && npm run test:models-8",
-    "test:formats": "node test/gpu.js --roundtrip && node test/gpu.js --rig && node test/gpu.js --editor --rig --mobile && node test/gpu.js --editor --roblox --mobile",
+    "test:formats": "node test/gpu.js --roundtrip && node test/gpu.js --textures && node test/gpu.js --rig && node test/gpu.js --editor --rig --mobile && node test/gpu.js --editor --roblox --mobile",
     "test:models-1": "node test/gpu.js --whole-plants --shard=1/8",
     "test:models-2": "node test/gpu.js --whole-plants --shard=2/8",
     "test:models-3": "node test/gpu.js --whole-plants --shard=3/8",
