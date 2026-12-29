@@ -93,7 +93,11 @@ async function run() {
       }
       if (format === 'obj')
         check(
-          strFromU8(data).includes('usemtl bark') && files['tree.mtl'] && files['leaf-opacity.png'],
+          strFromU8(data).includes('usemtl bark') &&
+            strFromU8(data).includes(`mtllib LOD${level.level}.mtl`) &&
+            [...strFromU8(files[`LOD${level.level}.mtl`]).matchAll(/ (\S+\.png)/g)].every(
+              ([, file]) => files[file],
+            ),
           'Invalid OBJ',
         )
     }

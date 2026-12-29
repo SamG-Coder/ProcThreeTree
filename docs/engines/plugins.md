@@ -14,11 +14,11 @@ To work live, extract **TreeGen-Engines.zip** and run `node scripts/bridge.js` f
 | --- | --- | --- |
 | Wavefront mesh | One standalone OBJ | Positions in metres, triangles, normals, UVs and RGB vertex colours. No side files. Some readers ignore vertex colours. Leaf cards need a material to show cutouts. |
 | Model + materials | OBJ ZIP | Extract the ZIP first. Keep the MTL, textures, separate leaf mask and optional collision data beside the OBJ. Readers vary in their use of PBR maps. |
-| 3D model | GLB or embedded glTF | A portable textured mesh. Use the separate skeletal export for bones and animation clips. |
-| Autodesk FBX | FBX interchange | Textured static geometry in metre scale. For bones and a wind loop, use [**Skeletal mesh**](../guides/skeletal-wind.md) with **FBX**. The normal map is DirectX. Verify transparency in the receiving material editor. |
+| 3D model | GLB or embedded glTF | A portable textured mesh. For programs that ignore vertex colours, tick [**Plant colours in textures**](formats.md#white-plants). Use the separate skeletal export for bones and animation clips. |
+| Autodesk FBX | FBX interchange | Textured static geometry in metre scale, with the plant colours in the textures. For bones and a wind loop, use [**Skeletal mesh**](../guides/skeletal-wind.md) with **FBX**. The normal map is DirectX. Verify transparency in the receiving material editor. |
 | Misc → Shader graph | ZIP | Editable source graph, GLSL functions and setup notes. Use unstyled geometry with these functions. |
 | Misc → Leaf transforms | JSON | [Leaf bases, rotations, sizes and stable IDs per mesh LOD](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/custom-leaves.md). |
-| Misc → USD package | USDZ | Mesh and bundled textures. |
+| Misc → USD package | USDZ | Mesh and bundled textures, with the plant colours in them. |
 | Misc → Vertex colours | Binary PLY | Geometry, vertex colour, UVs and normals. Material bindings and cutout masks are omitted. |
 | Misc → Triangle mesh | Binary STL | Unitless triangles. Transparent areas become solid faces. Thin cards and branches can be open surfaces. |
 | Engine plugins | Unity, Unreal and Godot | Native assets with runtime wind and mesh LODs, plus an editable Blender import. Convert the same file to a [GIANTS .i3d](giants.md) for Farming Simulator 25. |

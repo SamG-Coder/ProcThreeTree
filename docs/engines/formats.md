@@ -76,10 +76,26 @@ Overlap measures the intersection of nontransparent pixels divided by their unio
 
 ## Import settings
 
-- **GLB or glTF** preserves vertex colours and standard materials. Keep vertex colours enabled. Foliage at 100% uses alpha masking. Lower [leaf opacity](../library/conifers.md#foliage-opacity) uses alpha blending. GLB is the easiest single file to move between tools.
-- **OBJ** needs the MTL and PNG files beside the OBJ. Use `leaf-opacity.png` as the opacity mask and the MTL `d` factor for the overall opacity. The diffuse texture has no transparency so readers that multiply the two maps preserve thin blades. The exporter bakes approximate tints for the 3D surfaces into the texture so importers can ignore vertex colours. Small gradients and fine texture detail can be lost. Set the foliage to double-sided with alpha clipping if your importer defaults to blended or opaque faces. The comparison uses a cutoff of 0.43.
+- **GLB or glTF** preserves vertex colours and standard materials. Keep vertex colours enabled, or tick [**Plant colours in textures**](#white-plants). Foliage at 100% uses alpha masking. Lower [leaf opacity](../library/conifers.md#foliage-opacity) uses alpha blending. GLB is the easiest single file to move between tools.
+- **OBJ** needs the MTL and PNG files beside the OBJ. Use `leaf-opacity.png` as the opacity mask and the MTL `d` factor for the overall opacity. The diffuse texture has no transparency so readers that multiply the two maps preserve thin blades. The plant colours are in the texture, so importers can ignore vertex colours. Set the foliage to double-sided with alpha clipping if your importer defaults to blended or opaque faces. The comparison uses a cutoff of 0.43.
 - **Cut trunks, dead stubs and broken branches** add a third mesh named `cut` with its own maps. [Update the engine plugins](plugins.md#cut-wood) before importing one.
 - **Mobile, Game and distant LODs** use simplified geometry, including cards. Use the LOD bundle to take several levels together. Wind, the custom bark shader and the editor lighting are runtime effects. Use **Export → Viewport** for a still of the current view.
+
+## White plants
+
+Grasses, flowers, shrubs, cacti and crops keep their colours in the vertices. A program that ignores vertex colours, such as Lumion, shows them white.
+
+![Four plants with vertex colours ignored, and with the colours in the texture](../images/plant-colours.webp)
+
+| Format | What to do |
+| --- | --- |
+| FBX, USDZ, OBJ ZIP | Nothing. The colours are always in the textures. |
+| GLB, glTF, LOD bundle, skeletal GLB | Tick **Export → Plant colours in textures**, then export. |
+| PBR textures | Tick the same box if you relink them by hand to one of the models above. They then match its UVs. In **Settings → PBR textures match**, choose the format of your model. |
+
+- The leaf texture doubles in size, up to 4096 px, and holds several copies of each leaf in different colours. Bark takes one average colour.
+- An FBX, GLB or USDZ made this way has no vertex colours.
+- Leave the box off for Three.js and for other programs that read vertex colours. The file is smaller and every leaf keeps its own colour.
 
 ## Reproduce the checks
 

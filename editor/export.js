@@ -2,7 +2,8 @@ import { shaderFiles } from './shader/files.js'
 import { bakeCollars } from './bark-bake.js'
 import { flatten } from './paint/wrap.js'
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
-import { gltfGeometry, objSnapshot, skinGeometry, visibleGeometry } from './model-export.js'
+import { bakeColours } from './colour-bake.js'
+import { gltfGeometry, skinGeometry, visibleGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
 import { exportCutout } from './preferences.js'
 import { setLeafOpacity } from '../src/leaf-opacity.js'
@@ -109,6 +110,7 @@ export function exportGroup(
     if (!mesh.isMesh || !mesh.geometry.index.count) continue
     const mat = convert(mesh.material)
     const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : gltfGeometry(mesh.geometry)
+    if (tree.coloursBaked) geometry.deleteAttribute('color')
     const copy = mesh.isSkinnedMesh ? new T.SkinnedMesh(geometry, mat) : new T.Mesh(geometry, mat)
     if (mesh.isSkinnedMesh) copy.bind(tree.skeleton, mesh.bindMatrix)
     copy.name = tree.recipe.asset === 'rock' && mesh.name === 'bark' ? 'stone' : mesh.name
@@ -126,6 +128,7 @@ export function standaloneGroup(tree, collision, converted) {
   for (const { target, original, painted, collars, albedo } of overrides) {
     const source = group.children.find((m) => m.name === target)
     source.geometry = original
+    if (tree.coloursBaked) original.deleteAttribute('color')
     if (collars) collarMaterial(source, collars)
     const map = new T.CanvasTexture(canvasFrom(albedo))
     map.flipY = false
@@ -204,14 +207,16 @@ export function rigFBX(rig, animations = []) {
   // lost in Blender. A plain group is written and holds them.
   const group = new T.Group()
   group.name = rig.name
-  group.children.push(...exportGroup(rig, null, false, exportCutout()).children)
+  group.children.push(...exportGroup(bakeColours(rig), null, false, exportCutout()).children)
   for (const child of group.children) child.parent = group
   group.updateMatrixWorld(true)
   return new FBXExporter().parseSync(group, { unitScale: 100, fps: 30, animations })
 }
 
 export const meshFormats = ['fbx', 'usdz', 'stl', 'ply']
-export async function meshFile(tree, format) {
+// FBX and USD materials cannot ask for vertex colours, so the textures carry them.
+export async function meshFile(source, format) {
+  const tree = format === 'fbx' || format === 'usdz' ? bakeColours(source) : source
   const group = exportGroup(tree, null, format === 'usdz')
   group.updateMatrixWorld(true)
   switch (format) {
@@ -332,7 +337,8 @@ async function atlasEntries(renderer, atlas, recipe) {
   return files
 }
 
-export async function textures(tree, options) {
+export async function textures(source, options) {
+  const tree = options?.colours ? bakeColours(source) : source
   const layout = textureLayout(options)
   const files = await textureEntries(tree, false, layout)
   if (tree.recipe.paint) {
@@ -379,7 +385,7 @@ export function objMesh(tree, materials = false) {
   const group = new T.Group()
   for (const mesh of woodParts(tree)) {
     if (!mesh.geometry.index.count) continue
-    // Preserve vertex tints in the single file. Only the archive bakes tint islands.
+    // Preserve vertex tints in the single file. Only the archive has textures to bake them into.
     const copy = new T.Mesh(visibleGeometry(mesh.geometry), materials ? mesh.material : null)
     copy.name = mesh.name
     group.add(copy)
@@ -390,25 +396,25 @@ function collisionFiles(collision) {
   return collision ? { 'collision.json': strToU8(JSON.stringify(collision, null, 2)) } : {}
 }
 export async function obj(model, collision = null) {
-  const tree = objSnapshot(model)
+  const tree = bakeColours(model)
   const files = { ...collisionFiles(collision), ...(await objMaterials(tree)) }
-  files['tree.obj'] = await objLevel(tree, model, files)
+  files['tree.obj'] = await objLevel(tree, files)
   return zipSync(files, { level: 1 })
 }
 
 // OBJ has one UV set. Give each painted patch its own diffuse material;
-// the remaining faces keep their tiled maps and the snapshot's tint islands.
-async function objLevel(tree, source, files, prefix = '') {
+// the remaining faces keep their baked maps.
+async function objLevel(tree, files) {
   if (!tree.recipe.paint) return objMesh(tree, true)
   const children = woodParts(tree)
   let mtl = strFromU8(files['tree.mtl'])
-  for (const { target, original, painted, collars, albedo } of flatten(source)) {
+  for (const { target, original, painted, collars, albedo } of flatten(tree)) {
     const i = children.findIndex((m) => m.name === target)
     const mesh = children[i]
     const rest = visibleGeometry(mesh.geometry)
     rest.setIndex(original.index)
     children[i] = { name: target, geometry: rest, material: mesh.material }
-    const name = `${prefix}${target}-paint`
+    const name = `${target}-paint`
     const geometry = visibleGeometry(painted)
     geometry.setAttribute('uv', painted.attributes[collars ? 'uv2' : 'uv1'])
     children.push({ name, geometry, material: { name } })
@@ -425,6 +431,28 @@ async function objLevel(tree, source, files, prefix = '') {
   return objMesh({ children }, true)
 }
 
+// Every level has its own leaf texture, because its surfaces carry other colours.
+// Maps that match an earlier level stay a single file.
+async function objFiles(model, files, name) {
+  const own = await objMaterials(model)
+  const mesh = strFromU8(await objLevel(model, own))
+  let mtl = strFromU8(own['tree.mtl'])
+  for (const [file, bytes] of Object.entries(own)) {
+    if (!file.endsWith('.png')) continue
+    const same = Object.keys(files).find(
+      (other) =>
+        other.endsWith('-' + file) &&
+        files[other].length === bytes.length &&
+        files[other].every((byte, i) => byte === bytes[i]),
+    )
+    const path = same ?? `${name}-${file}`
+    files[path] = bytes
+    mtl = mtl.replaceAll(' ' + file, ' ' + path)
+  }
+  files[name + '.mtl'] = strToU8(mtl)
+  files[name + '.obj'] = strToU8(mesh.replace('mtllib tree.mtl', `mtllib ${name}.mtl`))
+}
+
 // Serialize one level at a time. The editor retains the original tree, and
 // each temporary mesh is released before creating the next one.
 export async function lodBundle(
@@ -435,15 +463,17 @@ export async function lodBundle(
   progress = () => {},
   dress = (m) => m,
 ) {
-  const plan = planTreeLODs(tree, options)
+  const { colours, ...lod } = options
+  const plan = planTreeLODs(tree, lod)
   const format = options.format ?? 'glb'
   const shared = format === 'glb-scenes'
   if (!shared && !['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
   const source = dress(tree)
-  const base = format === 'obj' && plan.levels[0].factor === 1 ? objSnapshot(source) : source
+  const bake = format === 'obj' || colours ? bakeColours : (model) => model
+  const base = plan.levels[0].factor === 1 ? bake(source) : source
   const collision = createTreeColliders(tree, options.collision ?? 'none')
-  const files = { ...collisionFiles(collision), ...(format === 'obj' ? await objMaterials(base) : {}) }
-  files['recipe.json'] = strToU8(JSON.stringify(plantProject(tree.recipe, options), null, 2))
+  const files = collisionFiles(collision)
+  files['recipe.json'] = strToU8(JSON.stringify(plantProject(tree.recipe, lod), null, 2))
   const scenes = []
   const materials = new Map()
   for (const level of plan.levels) {
@@ -454,8 +484,8 @@ export async function lodBundle(
       continue
     }
     progress(level.level + 1, plan.count)
-    const lod = level.factor === 1 ? null : createMeshLOD(tree, level.factor)
-    const model = lod ? dress(lod) : base
+    const reduced = level.factor === 1 ? null : createMeshLOD(tree, level.factor)
+    const model = reduced ? bake(dress(reduced)) : base
     try {
       if (shared) {
         const group = tree.recipe.paint?.layers.some((l) => l.visible && l.data)
@@ -470,14 +500,14 @@ export async function lodBundle(
         continue
       }
       level.file = 'LOD' + level.level + '.' + format
-      files[level.file] =
-        format === 'obj'
-          ? await objLevel(model, model === base ? source : model, files, `LOD${level.level}-`)
-          : format === 'glb'
+      if (format === 'obj') await objFiles(model, files, 'LOD' + level.level)
+      else
+        files[level.file] =
+          format === 'glb'
             ? new Uint8Array(await glb(model, true, collision))
             : strToU8(await glb(model, false, collision))
     } finally {
-      lod?.dispose()
+      reduced?.dispose()
     }
   }
   if (shared) {

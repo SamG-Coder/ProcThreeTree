@@ -13,7 +13,7 @@ import {
 import { collections } from '../editor/catalog.js'
 import { specimenDetail } from '../editor/detail.js'
 import { prepare, hydrate, partKey } from '../editor/parts.js'
-import { objSnapshot } from '../editor/model-export.js'
+import { bakeColours } from '../editor/colour-bake.js'
 
 const ferns = findSpecies({ kind: 'fern' })
 const digest = (a) => createHash('sha256').update(a).digest('hex')
@@ -107,7 +107,7 @@ test('unfurl, arch and width update the full plant and the LOD texture through t
     assert.notEqual(digest(generateMaps(next, 'leaf').albedo.image.data), rgba)
   }
   const tree = createTree(p)
-  const snapshot = objSnapshot(tree)
+  const snapshot = bakeColours(tree)
   assert.notEqual(snapshot, tree)
   assert.equal(snapshot.children[1].geometry.index.count, mesh.index.count)
   assert.ok(snapshot.children[1].geometry.attributes.color.array.every((x) => x === 1))

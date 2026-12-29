@@ -6,6 +6,8 @@ import { createTree, createTreeRig, createWindClip } from '../src/index.js'
 import { glb, meshFile, obj, rigFBX, textures } from '../editor/export.js'
 import { bakeEffects } from '../editor/effect-textures.js'
 import { effectRows } from '../editor/effect-controls.js'
+import { bakeColours } from '../editor/colour-bake.js'
+import { colourError, surfaceColours } from './surface-colours.js'
 
 const post = (file, body) => fetch('/' + file, { method: 'POST', body })
 const check = (value, message) => {
@@ -246,12 +248,56 @@ function rigs(tree) {
   rig.dispose()
 }
 
+// Lumion and many others show the texture alone. Reopen the files and do the same.
+async function plantColours() {
+  for (const species of ['Blanket Grass', 'Saguaro', 'Prickly Pear', 'Bell Pepper', 'Inaka']) {
+    const tree = createTree({ species, detail: 'closeup', resolution: 256 })
+    const leaf = tree.children.find((m) => m.name === 'leaf').geometry
+    const want = surfaceColours(leaf, tree.maps.leaf.albedo.image, true)
+    const white = colourError(want, surfaceColours(leaf, tree.maps.leaf.albedo.image))
+    const compare = async (root, kind, fromBottom) => {
+      let mesh
+      root.traverse((m) => {
+        if (m.isMesh && m.name.startsWith('leaf')) mesh = m
+      })
+      check(mesh && !mesh.geometry.attributes.color, `${species} ${kind} still has vertex colours`)
+      const map = mesh.material.map
+      if (map.image?.decode && !map.image.complete) await map.image.decode()
+      const off = colourError(
+        want,
+        surfaceColours(mesh.geometry, await pixels(map.image), false, fromBottom),
+      )
+      check(
+        off < 12 && off < white / 2,
+        `${species} ${kind} colours are off by ${off}, before by ${white}`,
+      )
+      return map
+    }
+    const manager = new T.LoadingManager()
+    const loaded = new Promise((resolve) => (manager.onLoad = resolve))
+    const fbx = new FBXLoader(manager).parse((await meshFile(tree, 'fbx')).buffer, '')
+    await loaded
+    await compare(fbx, 'FBX', true)
+    const { scene } = await new GLTFLoader().parseAsync(await glb(bakeColours(tree)), '')
+    const map = await compare(scene, 'GLB', false)
+    // The separate textures belong to the same UVs.
+    const files = unzipSync(await textures(tree, { maps: 'gltf', colours: true }))
+    check(
+      error(await pixels(files['leaf-albedo.png']), await pixels(map.image)) < 1.5,
+      species + ' textures',
+    )
+    check((await meshFile(tree, 'usdz')).byteLength > 1000, species + ' USDZ')
+    tree.dispose()
+  }
+}
+
 async function run() {
   const renderer = new T.WebGLRenderer()
   const oak = createTree({ species: 'English Oak', resolution: 256, branches: 9, forks: 3 })
   await orientation(oak)
   await seasons(renderer, oak)
   rigs(oak)
+  await plantColours()
   // One of each other kind of model has to bake without a tree's leaves.
   for (const species of ['Scots Pine', 'Red Sandstone', 'Yellow Flag Iris', 'Hollow Log']) {
     const tree = createTree({ species, resolution: 128 })
@@ -267,6 +313,9 @@ async function run() {
     tree.dispose()
   }
   oak.dispose()
-  await post('result', 'PASS texture orientation, normals, effect textures and rigged FBX')
+  await post(
+    'result',
+    'PASS texture orientation, normals, effect textures, plant colours and rigged FBX',
+  )
 }
 run().catch((error) => post('result', 'FAIL ' + error.stack))

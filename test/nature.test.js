@@ -20,7 +20,7 @@ import { natureGroups, newGroups, isNature } from '../src/nature/catalog.js'
 import { collections } from '../editor/catalog.js'
 import { partKey, prepare, hydrate } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
-import { objSnapshot } from '../editor/model-export.js'
+import { bakeColours } from '../editor/colour-bake.js'
 
 const hash = (array) => createHash('sha256').update(array).digest('hex')
 const additions = assetCatalog.slice(428, 640)
@@ -117,7 +117,7 @@ test('worker cache, material editing, OBJ baking, meshlets and forest export pre
     assert.deepEqual(restored.foliage.lodGrids, g.lodGrids)
     assert.equal(hash(restored.foliage.attributes.position.array), signature)
     const uv = hash(g.attributes.uv.array)
-    const snapshot = objSnapshot(t)
+    const snapshot = bakeColours(t)
     assert.notEqual(hash(snapshot.maps.leaf.albedo.image.data), hash(t.maps.leaf.albedo.image.data))
     assert.equal(hash(g.attributes.uv.array), uv)
     assert.notEqual(partKey('geometry', spec), partKey('geometry', { ...spec, leaf: '#123456' }))

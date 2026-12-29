@@ -131,7 +131,8 @@ body.forest #exportMenu .exportColumns {
     font-size: 13px;
   }
 }
-#bakeEffectsRow {
+#bakeEffectsRow,
+#colourTexturesRow {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -142,7 +143,8 @@ body.forest #exportMenu .exportColumns {
 #bakeEffectsRow[hidden] {
   display: none;
 }
-#bakeEffectsRow > svg {
+#bakeEffectsRow > svg,
+#colourTexturesRow > svg {
   color: var(--muted);
   width: 16px;
   height: 16px;

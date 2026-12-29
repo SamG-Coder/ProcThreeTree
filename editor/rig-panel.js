@@ -1,6 +1,8 @@
 import { createTreeRig, createWindClip, createTreeColliders } from '../src/index.js'
 import { glb, rigFBX, download } from './export.js'
+import { bakeColours } from './colour-bake.js'
 import { svg } from './icons.js'
+import { colourTextures } from './preferences.js'
 import { rigView } from './rig-view.js'
 import './rig.css'
 
@@ -100,7 +102,12 @@ export function rigPanel(notify) {
       const data =
         format === 'fbx'
           ? rigFBX(rig, clips)
-          : await glb(rig, format === 'glb', createTreeColliders(tree, collision), clips)
+          : await glb(
+              colourTextures() ? bakeColours(rig) : rig,
+              format === 'glb',
+              createTreeColliders(tree, collision),
+              clips,
+            )
       download(data, file + '-rig.' + format)
       dialog.close()
       notify('Skeletal mesh exported')

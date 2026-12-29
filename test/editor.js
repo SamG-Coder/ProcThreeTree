@@ -56,6 +56,10 @@ window.addEventListener('load', async () => {
   el('forceCutout').click()
   check(el('unityShader').value === 'standard', 'Default Unity shader')
   check(el('mapLayout').value === 'obj' && el('mapNormals').value === 'opengl', 'Default PBR textures')
+  check(!el('colourTextures').checked, 'Vertex colours are the default')
+  el('colourTextures').click()
+  check(JSON.parse(localStorage.getItem('treegen-foliage-v1')).colours === true, 'Stored plant colours')
+  el('colourTextures').click()
   el('mapLayout').value = 'gltf'
   el('mapNormals').value = 'directx'
   el('unityShader').value = 'graph'

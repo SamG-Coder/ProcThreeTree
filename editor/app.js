@@ -42,8 +42,9 @@ import { closeExportMenu, setupExportMenu } from './export-menu.js'
 import './export-menu.css'
 import { conditionLabels, titleCase } from './library-filters.js'
 import { setupWorkspace } from './workspace.js'
-import { presetOpacity, setupPreferences, textureOptions } from './preferences.js'
+import { colourTextures, presetOpacity, setupPreferences, textureOptions } from './preferences.js'
 import { bakeEffects } from './effect-textures.js'
+import { bakeColours } from './colour-bake.js'
 import './preferences.css'
 import { hasFruit, specimenDetail as defaultDetail } from './detail.js'
 import {
@@ -2763,7 +2764,11 @@ for (const action of [
             download(await meshFile(model, action), name + '.' + action)
           else if (action === 'shaderWind')
             download(await shaderBundle(model, windSettings), name + '-shader-wind.zip')
-          else download(await glb(model, action === 'glb', collision), name + '.' + action)
+          else
+            download(
+              await glb(colourTextures() ? bakeColours(model) : model, action === 'glb', collision),
+              name + '.' + action,
+            )
         } finally {
           if (lodModel !== tree) lodModel.dispose()
         }
@@ -2774,7 +2779,7 @@ for (const action of [
           renderer,
           tree,
           a,
-          settings(),
+          { ...settings(), colours: colourTextures() },
           (i, n) => notify('Exporting mesh ' + i + ' / ' + n + '…', true),
           dress,
         )

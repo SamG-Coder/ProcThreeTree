@@ -87,6 +87,8 @@ Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=s
 
 **Export → PBR textures** includes the recipe, three maps each for bark, leaves and any cut wood, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 
+For an FBX, USDZ or OBJ ZIP, first tick [**Export → Plant colours in textures**](../engines/formats.md#white-plants), so the images match the UVs in the file.
+
 Choose the format of the model you use these textures with in **Export → Settings → PBR textures match**:
 
 | Your model | PBR textures match | Normal maps |
