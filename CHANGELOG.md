@@ -1,3 +1,25 @@
+# TreeGen Studio 2.33.1
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen-Engines.zip) · [White plants](https://samg-coder.github.io/ProcThreeTree/docs/engines/formats.html#white-plants)
+
+## Fixed
+
+- **FBX and USDZ:** grasses, flowers, shrubs, cacti and crops no longer turn white in programs that ignore vertex colours, such as Lumion. The plant colours are now in the textures.
+- **OBJ ZIP:** crops keep their colours, and Prickly Pear, Galápagos Prickly Pear and Bunny Ears Cactus export again.
+- **LOD bundle as OBJ:** each level has its own MTL and leaf textures, so the lower levels have the right colours.
+
+## New
+
+- **Export → Plant colours in textures** does the same for GLB, glTF, LOD bundles, skeletal GLB and PBR textures. It is off by default. Leave it off for Three.js.
+
+![Four plants with vertex colours ignored, and with the colours in the texture](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.33.1/docs/images/plant-colours.webp)
+
+An FBX or USDZ no longer contains vertex colours, and its leaf texture is twice as large, up to 4096 px. If you relink the PBR textures by hand, tick the new box so they match the UVs in the file.
+
+Thanks to UncleArgyle for the report and DarioMaciel for tracing it to the UVs.
+
+[Changes since 2.33.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.33.0...v2.33.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/SHA256SUMS)
+
 # TreeGen Studio 2.33.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.0/TreeGen-Engines.zip) · [Tree tutorials](https://samg-coder.github.io/ProcThreeTree/docs/trees/overview.html)

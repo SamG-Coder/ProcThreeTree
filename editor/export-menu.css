@@ -79,7 +79,7 @@
   gap: 8px;
 }
 body:not(.sceneDesigner) #sceneDownloads,
-body.sceneDesigner #exportMenu > :is(.exportColumns, #exportMisc) {
+body.sceneDesigner #exportMenu > :is(.exportColumns, #exportMisc, #colourTexturesRow) {
   display: none;
 }
 #toolbar-export {
@@ -139,6 +139,11 @@ body.forest #exportMenu .exportColumns {
   padding: 9px 10px;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
+}
+#colourTexturesRow {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-size: 13px;
 }
 #bakeEffectsRow[hidden] {
   display: none;
