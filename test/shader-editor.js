@@ -210,7 +210,8 @@ try {
     if (id === 'shaderWind') continue
     for (const [stage, size] of [
       ['bark', 128],
-      ['leaf', 256],
+      // OBJ holds the plant colours in a leaf texture of twice the size.
+      ['leaf', id === 'obj' ? 512 : 256],
     ]) {
       for (const map of ['albedo', 'normal', 'height', 'metallic', 'roughness', 'ao', 'orm']) {
         const bytes = archive[stage + '-' + map + '.png']
