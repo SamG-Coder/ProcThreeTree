@@ -1,3 +1,40 @@
+# TreeGen Studio 2.34.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/TreeGen-Engines.zip) · [Godot add-on](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/TreeGen-Godot.zip)
+
+## Big rock formations
+
+![Thirteen large rock formations, from arches to sea stacks](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.34.0/docs/images/landforms.webp)
+
+- 13 new models up to 60 m high: arches, spires, a hoodoo, a butte, cliffs, slate fins, a granite outcrop and a sea stack.
+- **Shape → Formation** combines 12 base shapes, 5 rock types and 8 stones. Block size, ledges, taper, rubble and the opening of arches have sliders.
+- The stone textures repeat without a seam and keep their size in metres.
+- The Scene Designer can place them. [Guide](https://samg-coder.github.io/ProcThreeTree/docs/library/landforms.html)
+
+## Leaf clusters for lower levels
+
+![An oak and a birch with full detail, single leaves and leaf clusters](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.34.0/docs/images/leaf-clusters.webp)
+
+- **LODs → Distant foliage → Leaf clusters** draws groups of leaves from the same tree on each card. Leaves keep their size, and the triangle count stays the same.
+- Works in the preview, LOD bundles, engine plugins, GLB, FBX, OBJ and skeletal meshes. Single leaves stay the default. [Guide](https://samg-coder.github.io/ProcThreeTree/docs/guides/levels.html#leaf-clusters)
+
+## Growth animation
+
+![An oak, a palm and a birch at six moments of the growth clip](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.34.0/docs/images/growth-clip.webp)
+
+- **Export → Skeletal mesh → Growth animation** adds a `Growth` clip to GLB, glTF and FBX, beside `Wind`.
+- Preview any moment, and set the duration, start and end size, branch time, easing and frame rate. The wind can fade in and continue in the wind loop without a jump.
+- Skeletal meshes can include the current effects in their textures. [Guide](https://samg-coder.github.io/ProcThreeTree/docs/guides/skeletal-wind.html#growth-animation)
+
+## Impostors in Godot
+
+- **Project → Tools → Create TreeGen impostor from atlas** turns the ZIP from **Export → Impostor atlas** into a scene with one lit card.
+- A tree can switch to its impostor far away. Update `addons/treegen` in your project to use it. [Guide](https://samg-coder.github.io/ProcThreeTree/docs/engines/godot.html#use-an-impostor-far-away)
+
+Thanks to tobyplowy, rikh42, cubeleo, DarioMaciel and sambru2027 for the ideas.
+
+[Changes since 2.33.1](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.33.1...v2.34.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/SHA256SUMS)
+
 # TreeGen Studio 2.33.1
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen-Engines.zip) · [White plants](https://samg-coder.github.io/ProcThreeTree/docs/engines/formats.html#white-plants)

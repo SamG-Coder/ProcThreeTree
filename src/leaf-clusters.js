@@ -192,7 +192,7 @@ function shade({ n, depth, albedo }, length) {
 }
 
 // Draw triangles into a square, nearest first, at four times the final size.
-function raster(out, mesh, maps, view, from, to, tint) {
+function raster(out, mesh, maps, view, from, to, tint, light = 1) {
   const { position: p, uv, color } = mesh.attributes,
     index = mesh.index.array
   const n = out.n,
@@ -258,6 +258,7 @@ function raster(out, mesh, maps, view, from, to, tint) {
         out.depth[at] = depth
         for (let k = 0; k < 3; k++)
           out.albedo[at * 3 + k] =
+            light *
             linear[level.data[s + k]] *
             (a * color.array[v[0] * 3 + k] +
               b * color.array[v[1] * 3 + k] +
@@ -366,7 +367,8 @@ function picture(tree, info, fine, load, side) {
   // Texels of a leaf's tile for one pixel of the picture.
   const width = ids.reduce((sum, i) => sum + g.leafFrames[i * row + 9], 0) / ids.length
   view.mip = Math.max(0, Math.round(Math.log2(maps.albedo.width / 2 / Math.max(1, (width / h) * n))))
-  for (const i of ids) raster(out, g, maps, view, i * faces, (i + 1) * faces, true)
+  for (const i of ids)
+    raster(out, g, maps, view, i * faces, (i + 1) * faces, true, 0.72 + 0.56 * hash(i, 9))
   if (tree.maps.bark) {
     const bark = sampler(tree.maps.bark),
       { position: p } = wood.attributes,

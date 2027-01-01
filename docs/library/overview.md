@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 2,277 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets, 25 rocks, 100 minerals and 40 pieces of fruit and vegetables. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 2,290 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets, 38 rocks, 100 minerals and 40 pieces of fruit and vegetables. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -31,6 +31,14 @@ Select **Asset library → All categories → All nature collections** to [brows
 [![The new nature collections in catalogue order](../images/nature.webp)](nature.md)
 
 Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand **Advanced impostors** for full-sphere capture, live parallax and lighting, tile inspection and channel export. [Choose a camera layout and estimate GPU cost](../guides/impostors.md).
+
+## 13 big rock formations
+
+[Open the formations](https://samg-coder.github.io/ProcThreeTree/?collection=landforms) · [Shapes, rock types and stones](landforms.md)
+
+[![Thirteen large rock formations, from arches to sea stacks](../images/landforms.webp)](landforms.md)
+
+Arches, spires, cliffs and sea stacks up to 60 m. Combine 12 base shapes with 5 rock types and 8 stones.
 
 ## 25 rocks, stones and formations
 

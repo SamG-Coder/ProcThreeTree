@@ -53,8 +53,9 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 2,277 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 2,290 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `sceneryCatalog` | 54 scenery records, including wood, fungi, landscaping, lichens, shoreline and reef models. Use `findAssets` to include these in searches. |
+| `landformCatalog`, `findLandforms(query)` | [13 big rock formations](../library/landforms.md). Create them with `createRock`. |
 | `mineralCatalog`, `findMinerals(query)` | [100 minerals and ores](../library/minerals.md). Create them with `createRock`. |
 | `produceCatalog`, `findProduce(query)` | [40 fruit and vegetables](../library/produce.md). Create them with `createTree`. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](../library/rocks.md). |
@@ -147,6 +148,7 @@ function release() {
 Pass an untransformed source tree. Move, rotate and uniformly scale the chain. The default profile uses the original tree as LOD 0. Set `profile: 'game'` or `profile: 'mobile'` to generate a reduced base mesh. The latter removes fine shoots and reduces the cross-section of branches. Use `planTreeLODs` to check actual counts before generating the chain. The reduced meshes share its materials and wind uniforms. Rebuild the chain after changing geometry. Disposing the chain releases its generated meshes and impostor, leaving the source tree and shared atlas to the caller.
 
 - `planTreeLODs(tree, settings)` counts triangles and leaves before allocating reduced geometry. `count` selects 1–6 meshes. Leave out `thresholds` for Auto balance. Manual percentages must descend by at least one percentage point per transition, including the optional impostor. `hysteresis` is a relative percentage from 0 to 30. `details` lists the triangles of each mesh level as descending percentages of the full model, such as `[null, 50, 8]`. Use `null` for automatic.
+- `planTreeLODs(tree, { foliage: 'clusters' })` plans levels with [leaf clusters](../guides/levels.md#leaf-clusters). Build the meshes from `lodSource(tree, plan)` instead of `tree`. `createTreeLODChain` does this for you.
 - `createMeshLOD(tree, factor)` samples the original ring and blade grids. It keeps the endpoints and texture seams, thins the canopy deterministically and enlarges retained cards. The detail factor is between 0 and 1 and does not directly specify triangle ratio. Dispose the result when done.
 - `chain.showLevel(index)` selects a fixed level until the next update. `chain.currentLevel` gives the active index. The selection uses the projected reference height at the centre of the bounds, supporting perspective and orthographic cameras.
 - To use a ZIP in another loader, read `lod.json` and load the mesh files listed in `levels`. The files are separate assets, with no embedded engine-specific switching logic. Call `selectTreeLOD(manifest, heightPercent, previousIndex)` for the same switching behaviour. For the final atlas use `loadAtlas` below. GLB and glTF embed textures per mesh. OBJ levels refer to shared external files.

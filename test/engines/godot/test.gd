@@ -92,5 +92,58 @@ func run():
 	await process_frame
 	await process_frame
 	check(tree.current==2,"Far level")
+	await impostors(tree,camera)
 	print("TREEGEN PASS Godot. Rendered ", render, " at ", OS.get_user_data_dir())
 	quit()
+
+func atlas(path: String, system: String, size := 96):
+	var zip := ZIPPacker.new()
+	zip.open(path)
+	var header := {"version":1,"system":system,"settings":{"cutoff":.4,"yaw":90},"grid":3,"tile":32,"size":96,"radius":6.,"center":[0.,5.,0.],"recipe":{"species":"Test Oak"}}
+	var pixels := PackedByteArray()
+	pixels.resize(size*size*4)
+	pixels.fill(128)
+	for entry in [["atlas.json",JSON.stringify(header).to_utf8_buffer()],["colour.rgba",pixels],["surface.rgba",pixels]]:
+		zip.start_file(entry[0])
+		zip.write_file(entry[1])
+		zip.close_file()
+	zip.close()
+
+func impostors(tree: Node3D, camera: Camera3D):
+	var maker := preload("res://addons/treegen/impostor.gd").new()
+	for system in ["depth","sphere","latitude","ring","ringBlend","nearest","billboard"]:
+		atlas("user://atlas.zip",system)
+		var node := maker.build("user://atlas.zip")
+		check(node!=null,system+" "+maker.error)
+		var material: ShaderMaterial = node.mesh.surface_get_material(0)
+		check(material.get_shader_parameter("views")==maker.VIEWS[system],system)
+		check(material.get_shader_parameter("pigment").get_width()==96,"Atlas size")
+		check(is_equal_approx(material.get_shader_parameter("yaw"),PI/2),"Yaw")
+		check(node.custom_aabb.has_point(Vector3(0,10.9,0)),"Bounds")
+		node.free()
+	atlas("user://atlas.zip","depth",90)
+	check(maker.build("user://atlas.zip")==null and maker.error.contains("size"),"A short atlas")
+	atlas("user://atlas.zip","unknown")
+	check(maker.build("user://atlas.zip")==null,"An unknown method")
+	check(maker.build("res://project.godot")==null,"Not an atlas")
+	atlas("user://atlas.zip","depth")
+	var saved := maker.save("user://atlas.zip","user://")
+	check(saved.ends_with(".scn") and saved.contains("test_oak_impostor"),"Saved scene "+saved)
+	var far = load(saved).instantiate()
+	root.add_child(far)
+	tree.impostor = far
+	camera.set_perspective(40.,.05,2000.)
+	camera.position = Vector3(0,5,20)
+	await process_frame
+	await process_frame
+	check(not far.visible and tree.get_child(tree.current).visible,"Near mesh")
+	camera.position = Vector3(0,5,900)
+	await process_frame
+	await process_frame
+	check(far.visible and not tree.get_child(tree.current).visible,"Far impostor")
+	camera.position = Vector3(0,5,20)
+	await process_frame
+	await process_frame
+	check(not far.visible and tree.get_child(tree.current).visible,"Near mesh again")
+	tree.impostor = null
+	DirAccess.remove_absolute(saved)

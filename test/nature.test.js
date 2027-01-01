@@ -45,7 +45,7 @@ test('all nature collections resolve to stable unique species and scene IDs', ()
     assert.equal(Object.keys(collections[key]).length, 24)
   assert.equal(findSpecies('fungus').length, 0)
   assert.equal(findAssets({ kind: 'fungus' }).length, 16)
-  assert.equal(findAssets('formation').length, 5)
+  assert.equal(findAssets('formation').length, 18)
   for (const item of additions) {
     const spec = rules({ species: item.name })
     assert.equal(spec.species, item.name)

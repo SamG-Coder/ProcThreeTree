@@ -74,6 +74,7 @@ func build(path: String) -> MeshInstance3D:
 	mesh.custom_aabb = AABB(center-Vector3.ONE*radius*1.1,Vector3.ONE*radius*2.2)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
+	node.custom_aabb = mesh.custom_aabb
 	node.name = (str(recipe.get("species","Tree"))+" impostor").validate_node_name()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	node.set_meta("recipe",recipe)
