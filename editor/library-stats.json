@@ -2275,5 +2275,18 @@
   "Chilli Fruit": {"triangles":4004,"leaves":3,"game":732,"mobile":346},
   "Green Bean Pod": {"triangles":3690,"leaves":4,"game":662,"mobile":300},
   "Leek Stem": {"triangles":10848,"leaves":49,"game":1896,"mobile":1112},
-  "Champignon Mushroom": {"triangles":5456,"leaves":1,"game":836,"mobile":390}
+  "Champignon Mushroom": {"triangles":5456,"leaves":1,"game":836,"mobile":390},
+  "Natural Arch": {"triangles":30732,"leaves":0,"game":3400,"mobile":712},
+  "Sandstone Spire": {"triangles":21636,"leaves":0,"game":2308,"mobile":436},
+  "Hoodoo": {"triangles":28836,"leaves":0,"game":3236,"mobile":668},
+  "Sandstone Butte": {"triangles":39580,"leaves":0,"game":4248,"mobile":872},
+  "Table Rock": {"triangles":38524,"leaves":0,"game":4332,"mobile":856},
+  "Leaning Boulder": {"triangles":31424,"leaves":0,"game":3392,"mobile":696},
+  "Canyon Wall": {"triangles":36452,"leaves":0,"game":3972,"mobile":808},
+  "Canyon Alcove": {"triangles":42940,"leaves":0,"game":4336,"mobile":824},
+  "Basalt Column Cliff": {"triangles":47140,"leaves":0,"game":5096,"mobile":936},
+  "Slate Fins": {"triangles":54924,"leaves":0,"game":5084,"mobile":788},
+  "Slate Crag": {"triangles":45588,"leaves":0,"game":4760,"mobile":704},
+  "Granite Outcrop": {"triangles":37888,"leaves":0,"game":4048,"mobile":776},
+  "Limestone Sea Stack": {"triangles":28768,"leaves":0,"game":3016,"mobile":532}
 }
