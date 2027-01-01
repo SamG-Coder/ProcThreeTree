@@ -7,6 +7,8 @@ import * as T from 'three'
 import { isFarmCrop, isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
 import { cardGeometry, lightCrop } from './grow.js'
 import { seasonalRecipe } from './phenology.js'
+import { isLandform } from './rocks/landforms/catalog.js'
+import { landformGeometry } from './rocks/landforms/mesh.js'
 import { canCluster, clusterCards, flowersApart, withLeafClusters } from './leaf-clusters.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
@@ -105,12 +107,27 @@ function rootRows(p, start, cols, pins, h) {
   return rows
 }
 
+// A large formation is a solid, so a lower level is meshed again with wider cells. Steps
+// of a tenth keep the number of meshes small while searching for a triangle count.
+const coarser = new WeakMap()
+function landformLevel(tree, factor) {
+  let levels = coarser.get(tree)
+  if (!levels) coarser.set(tree, (levels = new Map()))
+  const step = Math.max(-60, Math.round(Math.log(factor) * 10))
+  if (!levels.has(step)) levels.set(step, landformGeometry(tree.recipe, Math.exp(step / 10)))
+  return levels.get(step)
+}
+
 // Walk the growth grids twice. The planning pass counts exact triangles without
 // allocating geometry. The second pass copies just the retained vertices.
 function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
+  if (isLandform(tree.recipe.species)) {
+    const triangles = landformLevel(tree, factor).index.count / 3
+    return { bark: { triangles }, leaf: { triangles: 0, vertices: 0 }, clusters: 0, stats: { triangles, leaves: 0 } }
+  }
   function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, stations, tipFace, bloom) {
     emit?.(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace, bloom)
     vertices += (h + 1) * (w + 1)
@@ -451,7 +468,8 @@ export function createMeshLOD(tree, factor) {
   tree = proceduralModel(tree)
   if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
   const counts = grids(tree, factor)
-  const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
+  const solid = isLandform(tree.recipe.species) && { g: landformLevel(tree, factor).clone(), full: () => false }
+  const bark = solid || writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
   const cards = isPatchMesh(tree.recipe)
@@ -462,7 +480,7 @@ export function createMeshLOD(tree, factor) {
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   const frames = tree.children[1].geometry.leafFrames
   const emitLeaf = frames && !counts.clusters ? reducedLeafWriter(frames, leaf.g, counts.stats.leaves) : undefined
-  grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args), emitLeaf)
+  if (!solid) grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args), emitLeaf)
   if (counts.clusters)
     leaf.append(clusterCards(tree.children[1].geometry, tree.leafClusters, counts.clusters), counts.clusters)
   cards?.foliage.dispose()

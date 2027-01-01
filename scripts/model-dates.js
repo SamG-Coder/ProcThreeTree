@@ -1,7 +1,7 @@
 import { nature } from '../src/nature/catalog.js'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { assetCatalog, presets, rockPresets } from '../src/index.js'
+import { assetCatalog, landformPresets, presets, rockPresets } from '../src/index.js'
 import { foliageProfiles } from '../src/foliage.js'
 import { shrubs, cover } from '../src/plants/catalog.js'
 import { woodlandCrowns } from '../src/plants/woodlands.js'
@@ -14,7 +14,7 @@ const rows = assetCatalog.map(({ name, id, botanicalName, type, tags }) => {
   const [created, updated, previous] = modelDates[name] ?? []
   // The shared Height control leaves the model at its authored height
   // unchanged. Keep historical fingerprints when adding its default.
-  const preset = presets[name] ?? rockPresets[name]
+  const preset = presets[name] ?? rockPresets[name] ?? landformPresets[name]
   const fields = [
     preset?.heightMode === 'natural' ? { ...preset, heightMode: undefined } : preset,
     ...(Object.hasOwn(nature, name) ? [nature[name]] : []),

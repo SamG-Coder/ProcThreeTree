@@ -12,6 +12,8 @@ import { paintNature } from './nature/texture.js'
 import { nature } from './nature/catalog.js'
 import { paintStone } from './rocks/material.js'
 import { isMineral } from './rocks/minerals/catalog.js'
+import { isLandform } from './rocks/landforms/catalog.js'
+import { paintLandform } from './rocks/landforms/texture.js'
 import { paintMineral } from './rocks/minerals/material.js'
 import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
@@ -67,7 +69,9 @@ export function generateMaps(input = {}, kind = 'bark') {
       : p.asset === 'rock'
         ? isMineral(p.species)
           ? paintMineral
-          : paintStone
+          : isLandform(p.species)
+            ? paintLandform
+            : paintStone
         : wood
           ? paintBark
           : isCard(p.species)
