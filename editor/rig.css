@@ -150,7 +150,8 @@
   font-weight: 600;
   cursor: pointer;
 }
-#rigGrowthPanel summary svg {
+#rigDialog #rigGrowthPanel summary svg {
+  margin: 0;
   color: var(--accent);
 }
 #rigGrowthPanel label {
