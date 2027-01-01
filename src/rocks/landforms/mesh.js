@@ -4,7 +4,7 @@ import { stoneSolid } from './shape.js'
 const { abs, ceil, floor, min, max, hypot, sqrt } = Math
 const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
 // Triangles of the full model, before debris and ledges add some.
-const budgets = { economy: 16000, balanced: 42000, closeup: 130000 }
+const budgets = { balanced: 42000, closeup: 130000 }
 
 /** Metres of stone that one repeat of the texture covers. */
 export const stoneTile = (p) => min(4, max(0.25, p.height / 2.6))
@@ -13,7 +13,7 @@ export const stoneTile = (p) => min(4, max(0.25, p.height / 2.6))
 function surface(solid, h) {
   const { distance, body, wide } = solid
   const nx = 2 * ceil(wide.x / h) + 4,
-    ny = ceil(1.06 / h) + 4,
+    ny = ceil(1.14 / h) + 4,
     nz = 2 * ceil(wide.z / h) + 4
   const ox = (-nx * h) / 2,
     oy = -2 * h,
@@ -28,7 +28,7 @@ function surface(solid, h) {
     return d
   }
   const B = 6,
-    margin = (B * h * sqrt(3)) / 2 + 0.2
+    margin = (B * h * sqrt(3)) / 2 + solid.stray
   const cells = new Map(),
     points = []
   const d = new Float64Array(8)

@@ -17,6 +17,7 @@ import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
 import { hangingPlants, hangingStyles } from '../src/hanging/plants.js'
 import { options } from '../src/rules.js'
+import { landformStones } from '../src/rocks/landforms/catalog.js'
 import { countryPalettes, natureCollections } from '../editor/catalog.js'
 import { blueprintNodes } from '../editor/scene-blueprints-runtime.js'
 
@@ -302,6 +303,8 @@ for (const [key, values] of Object.entries(options)) {
   if (['leafSource', 'barkSource', 'species'].includes(key)) continue
   for (const v of values) if (typeof v === 'string') add(title(v), 'option')
 }
+
+for (const stone of landformStones) add(title(stone), 'option')
 
 const pack = {}
 for (const [s, group] of strings) {

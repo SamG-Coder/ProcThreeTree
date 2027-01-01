@@ -105,7 +105,7 @@ test('conifers, palms, willows, grasses and bare trees keep their own reduction'
     assert.deepEqual(planTreeLODs(tree, options), planTreeLODs(tree, { ...options, foliage: 'leaves' }))
     tree.dispose()
   }
-  assert.throws(() => planTreeLODs({}, { foliage: 'twigs' }), /leaves or clusters/)
+  assert.throws(() => planTreeLODs({}, { foliage: 'twigs' }), /Invalid foliage/)
 })
 
 test('flowers among leaves stay flowers', () => {

@@ -388,7 +388,7 @@ export function stoneSolid(p) {
   function sample(x, y, z) {
     let d = body(x, max(0, y), z)
     out.tone = out.crack = out.bed = 0
-    if (d > 0.3) return d
+    if (d > 0.3 && p.structure !== 'slate' && p.structure !== 'columns') return d
     const warp = noise(x * 2.1, y * 2.1, z * 2.1),
       rough = noise(x * 6.3 + 7, y * 6.3, z * 6.3),
       fine = noise(x * 17, y * 17, z * 17 + 3)
@@ -423,7 +423,7 @@ export function stoneSolid(p) {
           0.003 * fine +
           0.01 * edge * clamp(1 - prism.edge / 0.02)
         out.tone = (id - 0.5) * 0.5
-        return max(d, -y)
+        return max(d, -y, y - 1.04)
       }
       case 'slate': {
         // Steep plates side by side, each broken off at heights of its own.
@@ -449,7 +449,7 @@ export function stoneSolid(p) {
           0.002 * fine
         d += 0.008 * edge * clamp(1 - prism.edge / 0.02)
         out.tone = (id - 0.5) * 0.45
-        return max(d, -y)
+        return max(d, -y, y - 1.04)
       }
       case 'blocks': {
         // Three sets of joints cut granite into blocks with worn corners.
@@ -570,11 +570,16 @@ export function stoneSolid(p) {
     }
     return d
   }
-  const wide = { x: W * 1.35 + 0.12, z: D * 1.35 + 0.12 }
+  const more = p.structure === 'slate' ? size * 1.1 : 0
+  const wide = { x: W * 1.35 + 0.12 + more, z: D * 1.35 + 0.12 + more }
   for (const s of stones) {
     wide.x = max(wide.x, abs(s.x) + 1.8 * s.big)
     wide.z = max(wide.z, abs(s.z) + 1.8 * s.big)
   }
   if (p.formation === 'alcove') wide.z = D * 1.5 + 0.15
-  return { distance, body, out, noise, wide, reach }
+  // How far the finished surface can lie from the base shape. A plate is decided at its
+  // centre, so its ends reach further out than the cuts of other rock types.
+  const stray =
+    p.structure === 'slate' ? 0.16 + size * 1.3 : p.structure === 'columns' ? 0.2 + size * 0.7 : 0.2
+  return { distance, body, out, noise, wide, reach, stray }
 }

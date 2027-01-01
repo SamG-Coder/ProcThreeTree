@@ -41,16 +41,16 @@ export function rigPanel(notify) {
   }
   const build = (model) =>
     createTreeRig(model, { profile: el('Detail').value, maxBones: +el('Budget').value, foliage })
-  const share = (id) => +el('Growth' + id).value / 100
+  const share = (id) => +el(id).value / 100
   const growth = () => ({
     duration: +el('GrowthDuration').value,
     fps: +el('GrowthFps').value,
-    hold: share('Hold'),
-    start: share('Start'),
-    end: share('End'),
-    branchTime: share('Branch'),
-    trunkFirst: share('Trunk'),
-    variation: share('Variation'),
+    hold: share('GrowthHold'),
+    start: share('GrowthStart'),
+    end: share('GrowthEnd'),
+    branchTime: share('GrowthBranch'),
+    trunkFirst: share('GrowthTrunk'),
+    variation: share('GrowthVariation'),
     easing: el('GrowthEasing').value,
     back: el('GrowthBack').checked,
     seed: tree?.recipe.seed ?? 1,

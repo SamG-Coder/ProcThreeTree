@@ -16,7 +16,13 @@ import { createImpostor, impostorSystems } from './impostor.js'
 // second mesh, whose leaves are cards, and leave the crossed pictures for last.
 const lightGrids = new WeakMap()
 function cropGrids(tree, factor) {
-  if (factor < 0.011 || !isFarmCrop(tree.recipe.species) || !isPatchMesh(tree.recipe) || !tree.stats.leaves) return null
+  if (
+    factor < 0.011 ||
+    !isFarmCrop(tree.recipe.species) ||
+    !isPatchMesh(tree.recipe) ||
+    !tree.stats.leaves
+  )
+    return null
   let grids = lightGrids.get(tree)
   if (!grids) {
     const { foliage } = lightCrop(seasonalRecipe(tree.recipe))
@@ -126,9 +132,27 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
     leaves = 0
   if (isLandform(tree.recipe.species)) {
     const triangles = landformLevel(tree, factor).index.count / 3
-    return { bark: { triangles }, leaf: { triangles: 0, vertices: 0 }, clusters: 0, stats: { triangles, leaves: 0 } }
+    return {
+      bark: { triangles },
+      leaf: { triangles: 0, vertices: 0 },
+      clusters: 0,
+      stats: { triangles, leaves: 0 },
+    }
   }
-  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, stations, tipFace, bloom) {
+  function grid(
+    start,
+    rows,
+    cols,
+    h,
+    w,
+    scale = 1,
+    support,
+    translation,
+    cap,
+    stations,
+    tipFace,
+    bloom,
+  ) {
     emit?.(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace, bloom)
     vertices += (h + 1) * (w + 1)
     // Planar tip faces are duplicated after the side grids; keep them at LOD too.
@@ -137,7 +161,15 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
     triangles += 2 * h * w + (cap ? (cap === 2 ? w : w - 2) : 0)
   }
   const woodGeometry = tree.children[0].geometry
-  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps, rootBuds, tipSources } = woodGeometry
+  const {
+    lodGrids: wood,
+    rigLinks,
+    userData,
+    branchLayout,
+    tipCaps,
+    rootBuds,
+    tipSources,
+  } = woodGeometry
   let tipCursor = 0
   // Retain the exact path that carries each drawn joint, even when the
   // artist grafted to a fine twig normally omitted at distant LODs.
@@ -243,9 +275,24 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
       if (flags & wispGrid) {
         // Too small to simplify, so hairs drop out evenly and the rest widen.
         const [keep, widen] =
-          factor < 0.009 ? [0.14, 1.5] : factor < 0.065 ? [0.3, 1.38] : factor < 0.3 ? [0.58, 1.16] : [1, 1]
+          factor < 0.009
+            ? [0.14, 1.5]
+            : factor < 0.065
+              ? [0.3, 1.38]
+              : factor < 0.3
+                ? [0.58, 1.16]
+                : [1, 1]
         if (((k / 3) * 0.61803398875) % 1 < keep) {
-          grid(offset, rows, cols, factor < 0.065 ? 1 : Math.min(rows, 2), cols, widen, undefined, translation)
+          grid(
+            offset,
+            rows,
+            cols,
+            factor < 0.065 ? 1 : Math.min(rows, 2),
+            cols,
+            widen,
+            undefined,
+            translation,
+          )
           if (host) leaves++
         }
       } else if (!(flags & 4096) || factor >= 0.065) {
@@ -262,7 +309,15 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
   if (tree.recipe.asset === 'nature') {
     patchesAt(0, 0, crown.lodGrids.length, null, true)
   } else if (crop) {
-    patchesAt(0, 0, crop.patches.length, null, false, crop.patches, Math.sqrt(Math.min(1, factor * crop.share)))
+    patchesAt(
+      0,
+      0,
+      crop.patches.length,
+      null,
+      false,
+      crop.patches,
+      Math.sqrt(Math.min(1, factor * crop.share)),
+    )
     leaves = tree.stats.leaves
   } else if (tree.recipe.planes) {
     // A single card is already two triangles. Retain the cross at range
@@ -290,7 +345,11 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
         ? 1
         : Math.min(
             1,
-            paired || cards ? factor ** 0.27 * 1.65 : rosette ? factor ** 0.34 * 1.12 : factor ** 0.65 * 1.3,
+            paired || cards
+              ? factor ** 0.27 * 1.65
+              : rosette
+                ? factor ** 0.34 * 1.12
+                : factor ** 0.65 * 1.3,
           )
     const h = Math.max(fan ? 2 : frondStrip ? 4 : 1, Math.round(rows * step))
     // The wings of a frond hang down from the stalk. Without its middle the strip would drop off it.
@@ -316,12 +375,15 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
       // A card placed by hand stands for a whole branch, so no level loses it.
       const placed = isPlacedCard(crown.leafFrames, i)
       if (!placed && grouped && !(flowers && isOrgan(crown.leafFrames, i))) continue
-      if (!placed && (sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= (grouped ? blooms : keep)) continue
+      if (!placed && (sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= (grouped ? blooms : keep))
+        continue
       const grow = placed ? 1 : grouped ? Math.min(1.5, scale) : scale
-      const support = loose ? undefined : anchors?.at(i), shift = loose ? anchors?.shift(i) : undefined
+      const support = loose ? undefined : anchors?.at(i),
+        shift = loose ? anchors?.shift(i) : undefined
       // Most flowers are wound the other way round, to face the way their light points.
       // In a thinned head the backs show too. Level their light, or they would go dark.
-      const bloom = emit && isOrgan(crown.leafFrames, i) && { flip: faces?.[i * 6 * rows * cols] === i * stride + 1, level }
+      const bloom = emit &&
+        isOrgan(crown.leafFrames, i) && { flip: faces?.[i * 6 * rows * cols] === i * stride + 1, level }
       const width = w === 2 && folded < 1 && (i * 0.7548776662) % 1 >= folded ? 1 : w
       grid(i * stride, rows, cols, h, width, grow, support, shift, 0, undefined, undefined, bloom)
       emitLeaf?.(i, grow, support, shift)
@@ -347,7 +409,14 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
     for (const [i, site] of mounts.entries()) {
       // Large fruit outlives the thin shoot that carried it.
       if (site.keep || keepBranch(site.branch))
-        patchesAt(site.start, site.gridStart, mounts[i + 1]?.gridStart ?? grids.length, null, false, grids)
+        patchesAt(
+          site.start,
+          site.gridStart,
+          mounts[i + 1]?.gridStart ?? grids.length,
+          null,
+          false,
+          grids,
+        )
     }
   }
   // Move each entire plant with its support when a branch loses bends.
@@ -365,7 +434,12 @@ function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
     bark,
     leaf: { triangles, vertices },
     clusters,
-    stats: { triangles: bark.triangles + triangles, leaves: leaves + clusters, ...(clusters && { clusters }), ...(crop && { solid: true }) },
+    stats: {
+      triangles: bark.triangles + triangles,
+      leaves: leaves + clusters,
+      ...(clusters && { clusters }),
+      ...(crop && { solid: true }),
+    },
   }
 }
 
@@ -416,7 +490,8 @@ function writer(source, counts, stone = false) {
           }
         if (translation) for (let k = 0; k < 3; k++) pos[id * 3 + k] += translation.getComponent(k)
         if (bloom?.level) {
-          const n = id * 3, y = normals[n + 1] * (1 - bloom.level)
+          const n = id * 3,
+            y = normals[n + 1] * (1 - bloom.level)
           const size = Math.hypot(normals[n], y, normals[n + 2]) || 1
           normals[n] /= size
           normals[n + 1] = y / size
@@ -468,7 +543,10 @@ export function createMeshLOD(tree, factor) {
   tree = proceduralModel(tree)
   if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
   const counts = grids(tree, factor)
-  const solid = isLandform(tree.recipe.species) && { g: landformLevel(tree, factor).clone(), full: () => false }
+  const solid = isLandform(tree.recipe.species) && {
+    g: landformLevel(tree, factor).clone(),
+    full: () => false,
+  }
   const bark = solid || writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
@@ -479,10 +557,14 @@ export function createMeshLOD(tree, factor) {
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   const frames = tree.children[1].geometry.leafFrames
-  const emitLeaf = frames && !counts.clusters ? reducedLeafWriter(frames, leaf.g, counts.stats.leaves) : undefined
+  const emitLeaf =
+    frames && !counts.clusters ? reducedLeafWriter(frames, leaf.g, counts.stats.leaves) : undefined
   if (!solid) grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args), emitLeaf)
   if (counts.clusters)
-    leaf.append(clusterCards(tree.children[1].geometry, tree.leafClusters, counts.clusters), counts.clusters)
+    leaf.append(
+      clusterCards(tree.children[1].geometry, tree.leafClusters, counts.clusters),
+      counts.clusters,
+    )
   cards?.foliage.dispose()
   cards?.wood.dispose()
   const group = new T.Group()
@@ -516,7 +598,7 @@ export function validateLODOptions({
   details,
   foliage = 'leaves',
 } = {}) {
-  if (!['leaves', 'clusters'].includes(foliage)) throw RangeError('Choose leaves or clusters')
+  if (!['leaves', 'clusters'].includes(foliage)) throw RangeError('Invalid foliage')
   if (!Number.isInteger(count) || count < 1 || count > 6) throw RangeError('Choose 1–6 mesh levels')
   if (system !== 'none' && !impostorSystems.includes(system)) throw RangeError('Invalid impostor system')
   if (!Number.isFinite(hysteresis) || hysteresis < 0 || hysteresis > 30)
@@ -524,7 +606,8 @@ export function validateLODOptions({
   if (typeof profile !== 'string' || !Object.hasOwn(profiles, profile))
     throw RangeError('Unknown LOD profile')
   if (details !== undefined) {
-    if (!Array.isArray(details) || details.length > count) throw RangeError('Set at most one detail per mesh level')
+    if (!Array.isArray(details) || details.length > count)
+      throw RangeError('Set at most one detail per mesh level')
     let last = Infinity
     for (const v of details) {
       if (v == null) continue
@@ -578,7 +661,9 @@ function detailFactor(tree, percent, clustered) {
 // Levels without their own percentage follow the curve between their neighbours.
 function levelFactors(tree, count, first, last, details = [], clustered) {
   const steps = Math.max(first === 1 ? 2 : 1, count - 1)
-  const usual = Array.from({ length: count }, (_, i) => (i ? first * (last / first) ** (i / steps) : first))
+  const usual = Array.from({ length: count }, (_, i) =>
+    i ? first * (last / first) ** (i / steps) : first,
+  )
   if (!details.some((v) => v != null)) return usual
   const factors = Array.from({ length: count }, (_, i) =>
     details[i] == null ? null : detailFactor(tree, details[i], clustered),
@@ -595,14 +680,23 @@ function levelFactors(tree, count, first, last, details = [], clustered) {
     while (to < count && factors[to] == null) to++
     const end = to < count ? factors[to] : Math.min(usual[count - 1], factors[from] * 0.5 ** (count - i))
     if (to === count) to = count - 1
-    for (; i <= to; i++) factors[i] ??= factors[from] * (end / factors[from]) ** ((i - from) / (to - from))
+    for (; i <= to; i++)
+      factors[i] ??= factors[from] * (end / factors[from]) ** ((i - from) / (to - from))
   }
   return factors
 }
 
 export function planTreeLODs(
   tree,
-  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8, details, foliage = 'leaves' } = {},
+  {
+    profile = 'full',
+    count = 3,
+    system = 'depth',
+    thresholds,
+    hysteresis = 8,
+    details,
+    foliage = 'leaves',
+  } = {},
 ) {
   validateLODOptions({ profile, count, system, thresholds, hysteresis, details, foliage })
   tree = proceduralModel(tree)

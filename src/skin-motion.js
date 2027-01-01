@@ -108,9 +108,9 @@ function growthSettings(input) {
   for (const key of Object.keys(o)) if (input[key] !== undefined) o[key] = input[key]
   for (const [key, [low, high]] of Object.entries(growthRanges))
     if (!Number.isFinite(o[key]) || o[key] < low || o[key] > high)
-      throw RangeError(`Use ${low} to ${high} for ${key}.`)
-  if (o.start >= o.end) throw RangeError('The start size must be smaller than the end size.')
-  if (!Object.hasOwn(growthEasings, o.easing)) throw RangeError('Unknown easing')
+      throw RangeError('Invalid growth clip: ' + key)
+  if (o.start >= o.end) throw RangeError('Invalid growth clip: start')
+  if (!Object.hasOwn(growthEasings, o.easing)) throw RangeError('Invalid growth clip: easing')
   return o
 }
 

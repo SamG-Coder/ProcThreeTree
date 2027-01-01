@@ -22,6 +22,7 @@ import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
+import { isLandform, landformShapes, landformStones, landformStructures, stoneLook } from '../src/rocks/landforms/catalog.js'
 import { isMineral, mineralLooks } from '../src/rocks/minerals/catalog.js'
 import { comparison } from './compare.js'
 import './compare.css'
@@ -724,7 +725,7 @@ let chosenSpan
 function modelSpan() {
   if (pair.active) return pairSpan
   return (
-    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) && !isMineral(tree.recipe.species) ? 4 : 0)
+    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) && !isLandform(tree.recipe.species) && !isMineral(tree.recipe.species) ? 4 : 0)
   )
 }
 function overview(aspect, span = modelSpan()) {
@@ -1839,6 +1840,30 @@ function renderInspector() {
       return
     }
     if (kind === 'rock') {
+      if (isLandform(recipe.species)) {
+        const set = (key) => (value) => {
+          record()
+          recipe[key] = value
+          // Another stone brings its own colours.
+          if (key === 'stone') Object.assign(recipe, stoneLook(value))
+          rebuild(true)
+          inspector()
+        }
+        const names = {
+          arch: 'Arch', spire: 'Spire', hoodoo: 'Hoodoo', butte: 'Butte', table: 'Table rock', leaning: 'Leaning boulder',
+          cliff: 'Cliff wall', alcove: 'Alcove', stack: 'Sea stack', fins: 'Fins', outcrop: 'Stepped outcrop', crag: 'Hanging crag',
+          beds: 'Sandstone beds', slate: 'Slate plates', columns: 'Basalt columns', blocks: 'Granite blocks', karst: 'Limestone karst',
+        }
+        const shape = section(root, 'Formation', 'Mountain')
+        choice(shape, 'Base shape', recipe.formation, landformShapes.map((v) => [v, names[v]]), set('formation'))
+        choice(shape, 'Rock type', recipe.structure, landformStructures.map((v) => [v, names[v]]), set('structure'))
+        choice(shape, 'Stone', recipe.stone, landformStones.map((v) => [v, titleCase(v)]), set('stone'))
+        if (recipe.formation === 'arch') field(shape, 'Opening', 'opening')
+        field(shape, 'Taper', 'taper')
+        field(shape, 'Block size', 'blockSize', 0.01, '×')
+        field(shape, 'Ledges', 'ledges')
+        field(shape, 'Rubble', 'rubble')
+      }
       const stone = section(root, 'Dimensions', 'Boxes')
       field(stone, 'Height', 'height', 0.001, 'm')
       field(stone, 'Width / height', 'width')
