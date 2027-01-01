@@ -90,7 +90,9 @@ function include(dir) {
       include(path)
     else if (
       entry.isFile() &&
-      /\.(?:cs|cpp|h|shader|shadergraph|hlsl|asmdef|meta|uplugin|json|gd|gdshader|uid|cfg|py)$/.test(path)
+      /\.(?:cs|cpp|h|shader|shadergraph|hlsl|asmdef|meta|uplugin|json|gd|gdshader|uid|cfg|py)$/.test(
+        path,
+      )
     )
       kit[path] = readFileSync(path)
   }
@@ -111,10 +113,19 @@ for (const [platform, entry] of Object.entries(plugins)) {
   for (const [path, bytes] of Object.entries(kit)) {
     if (
       path.startsWith('plugins/' + platform.toLowerCase() + '/') ||
-      (platform === 'Blender' && path.startsWith('dist/blender/'))
+      // The Blender add-on starts the local bridge itself, so it needs the server and Studio.
+      (platform === 'Blender' && !path.startsWith('plugins/'))
     )
       files[path] = bytes
   }
+  if (platform === 'Blender')
+    for (const file of [
+      'scripts/bridge.js',
+      'dist/TreeGen.html',
+      'dist/blender/generator.cjs',
+      'package.json',
+    ])
+      if (!files[file]) throw Error('The Blender add-on is missing ' + file)
   archive('TreeGen-' + platform + '.zip', files)
 }
 // Links that open Studio use the copy in the kit.
@@ -190,15 +201,17 @@ try {
 const links = [
   ...guide['docs/reference/downloads.html']
     .toString()
-    .matchAll(/releases\/download\/v([^/]+)\/([^"]+)"/g),
+    .matchAll(/releases\/(latest|download\/v[^/]+)\/(?:download\/)?([^"]+)"/g),
 ]
 const assets = [...downloads, info.filename]
 // The recorded grove is a separate release asset, independent of the Studio build.
-const grove = '2.7.0/TreeGen-Grove.zip'
+const grove = 'download/v2.7.0/TreeGen-Grove.zip'
 if (
   !links.length ||
   links.some(
-    ([, tag, file]) => tag + '/' + file !== grove && (tag !== version || !assets.includes(file)),
+    ([, from, file]) =>
+      from + '/' + file !== grove &&
+      (!assets.includes(file) || !['latest', 'download/v' + version].includes(from)),
   ) ||
   assets.some((file) => !links.some((m) => m[2] === file))
 )

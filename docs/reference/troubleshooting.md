@@ -16,6 +16,10 @@ Use an engine plugin and a flexible plant. Check the strength in Studio, then th
 
 Unreal builds the Nanite data itself. Import the file with the plugin enabled, save the Static Mesh and check Nanite visualization on supported hardware. The source keeps full geometry and a full fallback, which takes more storage.
 
+## Blender says the folder has no scripts/bridge.js
+
+The folder is not the extracted add-on. Extract [TreeGen-Blender.zip](https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-Blender.zip) and choose that folder as **Engine kit folder**. `TreeGen.zip` holds only the offline Studio.
+
 ## The editor cannot reach Studio
 
 Use the complete kit and keep the terminal open. Close duplicate Studio tabs, reopen from the correct editor menu and wait for generation to finish. The address should start with `http://127.0.0.1:47831/` and end with your editor’s name.

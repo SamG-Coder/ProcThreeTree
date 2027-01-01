@@ -2,7 +2,7 @@
 
 Tested with Blender 5.2.1. The add-on imports editable meshes. [Watch the recording (0:40)](https://youtu.be/q_VGgTOiThQ)
 
-1. In Preferences → Add-ons, use **Install from Disk** and select `plugins/blender/treegen.py` from the [engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen-Engines.zip). Enable TreeGen Studio.
+1. In Preferences → Add-ons, use **Install from Disk** and select `plugins/blender/treegen.py` from [TreeGen-Blender.zip](https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-Blender.zip). Enable TreeGen Studio.
 2. Use **File → Import → TreeGen** to load `Oak.treegen` or `Oak.ptt`. For a full mesh, import `OakNanite.treegen`.
 3. Expand the tree root in the Outliner. Inspect the bark and leaf materials, UVs and **Tree tint**. Lower mesh levels start hidden. Save as a `.blend`.
 
@@ -16,7 +16,7 @@ The sample has six packed maps. Blender keeps the tree static and stores the win
 
 The [live bridge](live-bridge.md) needs a small local server. The add-on can run it for you, so no terminal stays open.
 
-1. Install Node.js 20 or newer and extract the complete engine kit to a permanent folder.
+1. Install Node.js 20 or newer. Extract **TreeGen-Blender.zip** or the complete engine kit to a permanent folder. `TreeGen.zip` is the offline Studio and has no bridge.
 2. In Preferences → Add-ons → TreeGen Studio, set **Engine kit folder** to the folder that contains `scripts` and `dist`.
 3. Switch on **Start the Studio bridge with Blender**. It is off by default. Or press **Start bridge** in the TreeGen sidebar when you need it.
 

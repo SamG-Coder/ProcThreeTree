@@ -7,6 +7,8 @@
 - **FBX and USDZ:** grasses, flowers, shrubs, cacti and crops no longer turn white in programs that ignore vertex colours, such as Lumion. The plant colours are now in the textures.
 - **OBJ ZIP:** crops keep their colours, and Prickly Pear, Galápagos Prickly Pear and Bunny Ears Cactus export again.
 - **LOD bundle as OBJ:** each level has its own MTL and leaf textures, so the lower levels have the right colours.
+- **Blender:** TreeGen-Blender.zip now contains the local bridge and the offline Studio, so the add-on can start the bridge without the engine kit. The preferences accept the folder around the kit, and link to the download.
+- **Downloads:** the ZIP links in the docs always open the newest release.
 
 ## New
 
@@ -16,7 +18,7 @@
 
 An FBX or USDZ no longer contains vertex colours, and its leaf texture is twice as large, up to 4096 px. If you relink the PBR textures by hand, tick the new box so they match the UVs in the file.
 
-Thanks to UncleArgyle for the report and DarioMaciel for tracing it to the UVs.
+Thanks to UncleArgyle for the report of white plants, DarioMaciel for tracing it to the UVs, and sangramdange and NimaPog for the reports about Blender and the downloads.
 
 [Changes since 2.33.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.33.0...v2.33.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/SHA256SUMS)
 
