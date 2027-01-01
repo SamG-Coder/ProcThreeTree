@@ -50,7 +50,7 @@ export { hangingPlants, hangingStyles, hangingDefaults, hangingLimits } from './
 export { mineralPresets, mineralTypes, isMineral } from './rocks/minerals/catalog.js'
 export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'
 export { createTreeRig } from './rig.js'
-export { createWindClip, createSkinnedInstances } from './skin-motion.js'
+export { createGrowthClip, createWindClip, createSkinnedInstances, growthDefaults as growthClipDefaults } from './skin-motion.js'
 export { shaderGraph, shaderStages, shaderNodes } from './shader/schema.js'
 export { shaderPresets } from './shader/presets.js'
 export { shaderAttributes } from './shader/canopy.js'

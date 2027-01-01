@@ -131,6 +131,41 @@
 .rigOptions output {
   text-align: right;
 }
+#rigGrowthPanel {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#rigGrowthPanel summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#rigGrowthPanel summary svg {
+  color: var(--accent);
+}
+#rigGrowthPanel label {
+  margin-top: 10px;
+}
+#rigGrowthPanel label:has(:disabled) {
+  opacity: 0.5;
+}
+#rigGrowthPanel input[type='checkbox'] {
+  accent-color: var(--accent);
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+#rigGrowthTime {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#rigEffectsRow[hidden] {
+  display: none;
+}
 .rigFile {
   flex: 1;
 }

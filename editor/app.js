@@ -2700,7 +2700,12 @@ $('rig').onclick = async () => {
   closeExportMenu()
   if (!(await ready()) || document.body.inert || woods.active) return
   if (isRigid(tree.recipe)) return notify('Choose a tree or flexible plant for a skeleton')
-  exportRig(tree, lod, filename())
+  exportRig(
+    tree,
+    lod,
+    filename(),
+    effects.names.length ? () => bakeEffects(renderer, tree, effects.snapshot()) : null,
+  )
 }
 const exportRoblox = robloxPanel(notify)
 const openSprites = spritePanel(renderer, scene, notify)

@@ -89,6 +89,7 @@ export function rigView(host, options) {
     height,
     drag,
     clock = 0,
+    rest = 0,
     dirty = true
   const frameLoop = createFrameLoop(render)
   const invalidate = () => {
@@ -127,9 +128,17 @@ export function rigView(host, options) {
   function render(_now, delta) {
     const { paused, strength, speed, direction, showBones } = options
     // A branch push still needs to settle when the wind is off.
-    const moving = !paused && (strength > 0 || clock - lastPush < 2)
+    const { growth } = options
+    const moving = !paused && (strength > 0 || clock - lastPush < 2 || growth)
     if (batch && (moving || dirty)) {
       if (moving) clock += delta
+      if (growth && !paused) {
+        // Rest for a second at the end before it starts over.
+        rest = options.growthAt >= 1 ? rest + delta : 0
+        options.growthAt = rest > 1 ? 0 : Math.min(1, options.growthAt + delta / growth.duration)
+        options.onGrowth?.(options.growthAt)
+      }
+      batch.setGrowth(growth ? options.growthAt : null, growth ?? {})
       batch.updateWind(clock, strength, { speed, direction })
       bones.group.visible = showBones
       if (showBones) bones.update()

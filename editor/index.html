@@ -1077,9 +1077,26 @@
           <label>Speed<input id="rigSpeed" type="range" min="0.1" max="4" step="0.1" value="1" /><output for="rigSpeed"></output></label>
           <label>Direction<input id="rigDirection" type="range" min="0" max="360" step="5" value="0" /><output for="rigDirection"></output></label>
           <label title="Contact radius as a percentage of plant height">Push radius<input id="rigRadius" type="range" min="5" max="70" value="28" /><output for="rigRadius"></output></label>
+          <details id="rigGrowthPanel">
+            <summary>@Sprout Growth animation</summary>
+            <label><input id="rigGrowth" type="checkbox" />Include growth clip <span id="rigGrowthTime"></span></label>
+            <label title="Drag to see a moment of the clip. The last frame is the finished tree.">Preview<input id="rigGrowthAt" type="range" min="0" max="100" step="any" value="100" /><output for="rigGrowthAt"></output></label>
+            <label>Duration<input id="rigGrowthDuration" type="range" min="1" max="60" step="1" value="10" data-unit=" s" /><output for="rigGrowthDuration"></output></label>
+            <label title="Share of the clip at the end that shows the finished tree">Hold at end<input id="rigGrowthHold" type="range" min="0" max="80" value="10" /><output for="rigGrowthHold"></output></label>
+            <label title="Size of the seedling in the first frame">Start size<input id="rigGrowthStart" type="range" min="1" max="60" value="2" /><output for="rigGrowthStart"></output></label>
+            <label title="Size in the last frame, for a tree that stays young">End size<input id="rigGrowthEnd" type="range" min="61" max="100" value="100" /><output for="rigGrowthEnd"></output></label>
+            <label title="How long a branch takes to reach full size. Low values let growth run up the tree as a wave.">Branch time<input id="rigGrowthBranch" type="range" min="20" max="100" value="85" /><output for="rigGrowthBranch"></output></label>
+            <label title="Delay of the branches behind the trunk">Trunk first<input id="rigGrowthTrunk" type="range" min="0" max="100" value="25" /><output for="rigGrowthTrunk"></output></label>
+            <label title="Random delay per branch. The seed of the tree decides it, so every export is the same.">Random delay<input id="rigGrowthVariation" type="range" min="0" max="100" value="15" /><output for="rigGrowthVariation"></output></label>
+            <label>Easing<select id="rigGrowthEasing"><option value="smooth">Smooth</option><option value="steady">Steady</option><option value="early">Fast start</option><option value="late">Slow start</option></select></label>
+            <label>Frame rate<select id="rigGrowthFps"><option>24</option><option selected>30</option><option>60</option></select></label>
+            <label><input id="rigGrowthBack" type="checkbox" />Shrink back at the end</label>
+            <label title="The sway increases with the tree. The last frame matches the first frame of the wind loop."><input id="rigGrowthWind" type="checkbox" checked />Fade in the wind</label>
+          </details>
           <div class="rigFile">
             <label>File format<select id="rigFormat"><option value="glb">GLB</option><option value="gltf">glTF</option><option value="fbx">FBX</option></select></label>
             <label><input id="rigClip" type="checkbox" checked />Include wind loop <span id="rigDuration"></span></label>
+            <label id="rigEffectsRow" hidden><input id="rigEffects" type="checkbox" checked />Include current effects in textures</label>
             <p>Exports one skinned model. Instance placement and contact stay in the preview.</p>
             <div id="rigError" role="alert" hidden></div>
             <button class="primary" id="rigDownload">@Download <span>Download GLB</span></button>
