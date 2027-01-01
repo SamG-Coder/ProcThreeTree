@@ -165,5 +165,5 @@ void fragment() {
 	EMISSION = unlit ? colour : vec3(0.);
 	BACKLIGHT = unlit ? vec3(0.) : colour*max(.25,backlight);
 	ROUGHNESS = clamp(rough/sum.a+roughness_bias,.12,1.);
-	SPECULAR = unlit ? 0. : .3;
+	SPECULAR = unlit ? 0. : .5;
 }

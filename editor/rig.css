@@ -28,7 +28,11 @@
 .rigPreview {
   display: flex;
   flex-direction: column;
-  min-height: clamp(450px, 58dvh, 600px);
+  /* Stays in view while the settings beside it scroll. */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: clamp(300px, calc(94dvh - 96px), 600px);
   padding: 14px;
   background: radial-gradient(ellipse at 50% 38%, var(--control), var(--well) 72%);
   border-radius: 12px;
@@ -205,6 +209,9 @@
     gap: 14px;
   }
   .rigPreview {
+    position: static;
+    align-self: stretch;
+    height: auto;
     min-height: clamp(235px, 38dvh, 345px);
     padding: 9px;
   }
