@@ -36,6 +36,14 @@ def up(wanted):
 with tempfile.TemporaryDirectory() as empty:
     prefs.kit = empty
     refused("engine kit")
+    # A ZIP often extracts into a folder of its own, and people also choose the add-on folder.
+    kit = Path(empty)/"TreeGen-Blender"
+    (kit/"scripts").mkdir(parents=True)
+    (kit/"scripts"/"bridge.js").write_text("")
+    (kit/"plugins"/"blender").mkdir(parents=True)
+    for chosen in (empty, kit, kit/"scripts", kit/"plugins"/"blender"):
+        assert addon.find_kit(str(chosen)) == kit.resolve(), chosen
+    (kit/"scripts"/"bridge.js").unlink()
     (Path(empty)/"scripts").mkdir()
     (Path(empty)/"scripts"/"bridge.js").write_text("throw Error('broken')")
     refused("dist/TreeGen.html")

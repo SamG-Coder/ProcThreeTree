@@ -196,6 +196,8 @@ class TreeGenFetch(bpy.types.Operator):
             return {"CANCELLED"}
 
 
+KIT = "https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-Blender.zip"
+
 # The local server of the live bridge. Only a process started here is ever stopped.
 server = None
 
@@ -209,7 +211,16 @@ def bridge_running():
 
 
 def find_kit(folder):
-    places = [Path(bpy.path.abspath(folder))] if folder else Path(__file__).resolve().parents
+    """Accept the extracted folder, one that wraps it, or the add-on folder inside it."""
+    if not folder:
+        places = list(Path(__file__).resolve().parents)
+    else:
+        chosen = Path(bpy.path.abspath(folder)).resolve()
+        try:
+            inside = sorted(p for p in chosen.iterdir() if p.is_dir())
+        except OSError:
+            inside = []
+        places = [chosen, *inside, *list(chosen.parents)[:2]]
     return next((p for p in places if (p/"scripts"/"bridge.js").is_file()), None)
 
 
@@ -229,10 +240,10 @@ def start_bridge(prefs):
         return False
     kit = find_kit(prefs.kit)
     if not kit:
-        raise RuntimeError("Choose the folder of the TreeGen engine kit in the add-on preferences. "
-                           "It holds the folders scripts and dist")
+        raise RuntimeError("Extract TreeGen-Blender.zip or the engine kit and choose its folder in the "
+                           "add-on preferences. It holds the folders scripts and dist")
     if not (kit/"dist"/"TreeGen.html").is_file():
-        raise RuntimeError("The engine kit has no dist/TreeGen.html. Extract the complete kit")
+        raise RuntimeError("This folder has no dist/TreeGen.html. Extract the complete ZIP")
     node = find_node(prefs.node)
     if not node:
         raise RuntimeError("Node.js was not found. Install version 20 or newer, or choose the program "
@@ -284,7 +295,7 @@ class TreeGenPreferences(bpy.types.AddonPreferences):
         name="Start the Studio bridge with Blender",
         description="Run the local server while Blender is open, and stop it on exit")
     kit: bpy.props.StringProperty(name="Engine kit folder", subtype="DIR_PATH",
-                                  description="The extracted kit, with the folders scripts and dist")
+                                  description="The extracted TreeGen-Blender.zip or engine kit, with the folders scripts and dist")
     node: bpy.props.StringProperty(name="Node.js program", subtype="FILE_PATH",
                                    description="Leave empty to find it by itself")
 
@@ -294,6 +305,8 @@ class TreeGenPreferences(bpy.types.AddonPreferences):
         self.layout.prop(self, "node")
         if self.kit and not find_kit(self.kit):
             self.layout.label(text="This folder has no scripts/bridge.js", icon="ERROR")
+            self.layout.label(text="Extract TreeGen-Blender.zip and choose that folder")
+            self.layout.operator("wm.url_open", text="Download TreeGen-Blender.zip", icon="URL").url = KIT
 
 
 class TreeGenBridgeStart(bpy.types.Operator):
