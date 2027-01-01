@@ -7,7 +7,7 @@ import { gltfGeometry, skinGeometry, visibleGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
 import { exportCutout } from './preferences.js'
 import { setLeafOpacity } from '../src/leaf-opacity.js'
-import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
+import { createTreeColliders, createMeshLOD, lodSource, planTreeLODs } from '../src/index.js'
 import { woodParts } from '../src/wood-parts.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
@@ -468,7 +468,9 @@ export async function lodBundle(
   const format = options.format ?? 'glb'
   const shared = format === 'glb-scenes'
   if (!shared && !['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
-  const source = dress(tree)
+  // Clusters are pictures of the leaves, so they take on the effects that the leaves have.
+  const clustered = plan.levels.some((level) => level.clusters)
+  const source = lodSource(dress(tree), plan)
   const bake = format === 'obj' || colours ? bakeColours : (model) => model
   const base = plan.levels[0].factor === 1 ? bake(source) : source
   const collision = createTreeColliders(tree, options.collision ?? 'none')
@@ -484,8 +486,8 @@ export async function lodBundle(
       continue
     }
     progress(level.level + 1, plan.count)
-    const reduced = level.factor === 1 ? null : createMeshLOD(tree, level.factor)
-    const model = reduced ? bake(dress(reduced)) : base
+    const reduced = level.factor === 1 ? null : createMeshLOD(clustered ? source : tree, level.factor)
+    const model = reduced ? bake(clustered ? reduced : dress(reduced)) : base
     try {
       if (shared) {
         const group = tree.recipe.paint?.layers.some((l) => l.visible && l.data)

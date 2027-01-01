@@ -7,6 +7,7 @@ import * as T from 'three'
 import { isFarmCrop, isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
 import { cardGeometry, lightCrop } from './grow.js'
 import { seasonalRecipe } from './phenology.js'
+import { canCluster, clusterCards, flowersApart, withLeafClusters } from './leaf-clusters.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
 // Crops keep solid stems and fruit until they are small on screen. Reduce a
@@ -106,7 +107,7 @@ function rootRows(p, start, cols, pins, h) {
 
 // Walk the growth grids twice. The planning pass counts exact triangles without
 // allocating geometry. The second pass copies just the retained vertices.
-function grids(tree, factor, emit, emitLeaf) {
+function grids(tree, factor, emit, emitLeaf, clustered = tree.leafClusters) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
@@ -213,6 +214,7 @@ function grids(tree, factor, emit, emitLeaf) {
   const total =
     isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
   const crop = cropGrids(tree, factor)
+  let clusters = 0
   function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids, scale = step) {
     // Thin small details at mobile distances. Closed stems still need three sides,
     // and an arched blade or sphere needs a middle row to retain its silhouette.
@@ -283,6 +285,12 @@ function grids(tree, factor, emit, emitLeaf) {
     // at the last two levels to keep individual cards inside the crown.
     const scale = Math.min(rosette ? 1.24 : 2.52, keep ** -0.43)
     const level = Math.min(0.75, 1.1 * (1 - keep))
+    // With clusters, the same number of triangles shows every leaf instead of a few large ones.
+    const grouped = clustered && keep < 0.45
+    const flowers = grouped && flowersApart(crown)
+    let spare = Math.round(total * keep * h * w)
+    // Flowers grow less than single leaves would, so more of them stay.
+    const blooms = Math.min(1, keep * Math.max(1, scale / 1.5) ** 2)
     for (let i = 0; i < total; i++) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
       const sample = paired || cards === 'crossed' ? Math.floor(i / 2) : i
@@ -290,8 +298,9 @@ function grids(tree, factor, emit, emitLeaf) {
       // one wedge of each tuft. Use an independent sequence instead.
       // A card placed by hand stands for a whole branch, so no level loses it.
       const placed = isPlacedCard(crown.leafFrames, i)
-      if (!placed && (sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= keep) continue
-      const grow = placed ? 1 : scale
+      if (!placed && grouped && !(flowers && isOrgan(crown.leafFrames, i))) continue
+      if (!placed && (sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= (grouped ? blooms : keep)) continue
+      const grow = placed ? 1 : grouped ? Math.min(1.5, scale) : scale
       const support = loose ? undefined : anchors?.at(i), shift = loose ? anchors?.shift(i) : undefined
       // Most flowers are wound the other way round, to face the way their light points.
       // In a thinned head the backs show too. Level their light, or they would go dark.
@@ -300,7 +309,9 @@ function grids(tree, factor, emit, emitLeaf) {
       grid(i * stride, rows, cols, h, width, grow, support, shift, 0, undefined, undefined, bloom)
       emitLeaf?.(i, grow, support, shift)
       leaves++
+      if (!placed) spare -= h * width
     }
+    if (grouped) clusters = Math.max(1, spare)
     // Dogwood cymes follow the blade grids: stalk, then five pedicel/drupes.
     let offset = total * stride
     for (let i = 0; i < (crown.userData.fruitClusters ?? 0); i++) {
@@ -313,9 +324,9 @@ function grids(tree, factor, emit, emitLeaf) {
       }
     }
   }
-  const clusters = crown.userData?.seasonalClusters
-  if (clusters) {
-    const { mounts, grids } = clusters
+  const seasonal = crown.userData?.seasonalClusters
+  if (seasonal) {
+    const { mounts, grids } = seasonal
     for (const [i, site] of mounts.entries()) {
       // Large fruit outlives the thin shoot that carried it.
       if (site.keep || keepBranch(site.branch))
@@ -331,10 +342,13 @@ function grids(tree, factor, emit, emitLeaf) {
       : null
     patchesAt(site.first, site.gridStart, site.gridEnd, offset, false)
   }
+  vertices += clusters * 4
+  triangles += clusters * 2
   return {
     bark,
     leaf: { triangles, vertices },
-    stats: { triangles: bark.triangles + triangles, leaves, ...(crop && { solid: true }) },
+    clusters,
+    stats: { triangles: bark.triangles + triangles, leaves: leaves + clusters, ...(clusters && { clusters }), ...(crop && { solid: true }) },
   }
 }
 
@@ -419,7 +433,16 @@ function writer(source, counts, stone = false) {
       }
     }
   }
-  return { g, write, full: () => vertex === counts.vertices }
+  // Cards with vertices of their own, four each, after all sampled grids.
+  function append(arrays, cards) {
+    for (const [key, { array }] of Object.entries(g.attributes)) {
+      const size = array.length / counts.vertices
+      array.set(arrays[key], vertex * size)
+    }
+    for (let i = 0; i < cards; i++, vertex += 4)
+      for (const k of [0, 1, 3, 0, 3, 2]) idx[cursor++] = vertex + k
+  }
+  return { g, write, append, full: () => vertex === counts.vertices }
 }
 
 // The caller owns only the new geometry. All levels share source PBR textures,
@@ -438,8 +461,10 @@ export function createMeshLOD(tree, factor) {
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   const frames = tree.children[1].geometry.leafFrames
-  const emitLeaf = frames && reducedLeafWriter(frames, leaf.g, counts.stats.leaves)
+  const emitLeaf = frames && !counts.clusters ? reducedLeafWriter(frames, leaf.g, counts.stats.leaves) : undefined
   grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args), emitLeaf)
+  if (counts.clusters)
+    leaf.append(clusterCards(tree.children[1].geometry, tree.leafClusters, counts.clusters), counts.clusters)
   cards?.foliage.dispose()
   cards?.wood.dispose()
   const group = new T.Group()
@@ -471,7 +496,9 @@ export function validateLODOptions({
   thresholds,
   hysteresis = 8,
   details,
+  foliage = 'leaves',
 } = {}) {
+  if (!['leaves', 'clusters'].includes(foliage)) throw RangeError('Choose leaves or clusters')
   if (!Number.isInteger(count) || count < 1 || count > 6) throw RangeError('Choose 1–6 mesh levels')
   if (system !== 'none' && !impostorSystems.includes(system)) throw RangeError('Invalid impostor system')
   if (!Number.isFinite(hysteresis) || hysteresis < 0 || hysteresis > 30)
@@ -502,11 +529,12 @@ export function validateLODOptions({
 // proportional to the factor. Search the counting pass for the closest match.
 // It allocates no geometry, and a model never changes once it is built.
 const solved = new WeakMap()
-function detailFactor(tree, percent) {
+function detailFactor(tree, percent, clustered) {
   if (percent === 100) return 1
   let cache = solved.get(tree)
   if (!cache) solved.set(tree, (cache = new Map()))
-  if (cache.has(percent)) return cache.get(percent)
+  const key = percent + (clustered ? 'c' : '')
+  if (cache.has(key)) return cache.get(key)
   const target = (tree.stats.triangles * percent) / 100
   let low = Math.log(1e-4),
     high = Math.log(0.999),
@@ -515,7 +543,7 @@ function detailFactor(tree, percent) {
   for (let i = 0; i < 18 && error > 0.002; i++) {
     const mid = i ? (low + high) / 2 : Math.log(percent / 100)
     const factor = Math.exp(mid)
-    const { triangles } = grids(tree, factor).stats
+    const { triangles } = grids(tree, factor, undefined, undefined, clustered).stats
     const miss = Math.abs(Math.log(Math.max(1, triangles) / Math.max(1, target)))
     // On a plateau, such as a rock's simplest mesh, keep the first match.
     if (miss < error - 1e-9) {
@@ -525,17 +553,17 @@ function detailFactor(tree, percent) {
     if (triangles > target) high = mid
     else low = mid
   }
-  cache.set(percent, best)
+  cache.set(key, best)
   return best
 }
 
 // Levels without their own percentage follow the curve between their neighbours.
-function levelFactors(tree, count, first, last, details = []) {
+function levelFactors(tree, count, first, last, details = [], clustered) {
   const steps = Math.max(first === 1 ? 2 : 1, count - 1)
   const usual = Array.from({ length: count }, (_, i) => (i ? first * (last / first) ** (i / steps) : first))
   if (!details.some((v) => v != null)) return usual
   const factors = Array.from({ length: count }, (_, i) =>
-    details[i] == null ? null : detailFactor(tree, details[i]),
+    details[i] == null ? null : detailFactor(tree, details[i], clustered),
   )
   // The first level keeps the preset unless a later one asks for more.
   if (factors[0] == null) {
@@ -556,10 +584,11 @@ function levelFactors(tree, count, first, last, details = []) {
 
 export function planTreeLODs(
   tree,
-  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8, details } = {},
+  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8, details, foliage = 'leaves' } = {},
 ) {
-  validateLODOptions({ profile, count, system, thresholds, hysteresis, details })
+  validateLODOptions({ profile, count, system, thresholds, hysteresis, details, foliage })
   tree = proceduralModel(tree)
+  const clustered = foliage === 'clusters' && (!!tree.leafClusters || canCluster(tree))
   const [first, floor] = profiles[profile]
   const switches = count - 1 + Number(system !== 'none')
   const complexity = T.MathUtils.clamp((tree.stats.triangles / 100000) ** 0.22, 0.7, 1.35)
@@ -575,11 +604,11 @@ export function planTreeLODs(
     )
   }
   const last = floor ?? T.MathUtils.clamp(0.052 / complexity, 0.025, 0.09)
-  const levels = levelFactors(tree, count, first, last, details).map((factor, i) => ({
+  const levels = levelFactors(tree, count, first, last, details, clustered).map((factor, i) => ({
     level: i,
     ...(i && { below: thresholds[i - 1] }),
     factor,
-    ...(factor === 1 ? tree.stats : grids(tree, factor).stats),
+    ...(factor === 1 ? tree.stats : grids(tree, factor, undefined, undefined, clustered).stats),
   }))
   if (system !== 'none')
     levels.push({ level: count, below: thresholds.at(-1), impostor: system, triangles: 2 })
@@ -590,8 +619,15 @@ export function planTreeLODs(
     hysteresis,
     thresholds: [...thresholds],
     ...(details?.some((v) => v != null) && { details: [...details] }),
+    ...(clustered && { foliage }),
     levels,
   }
+}
+
+/** The model to build the levels of a plan from. Levels with leaf clusters need one
+ * whose leaf texture also holds the clusters. */
+export function lodSource(tree, plan) {
+  return plan.levels.some((level) => level.clusters) ? withLeafClusters(proceduralModel(tree)) : tree
 }
 
 export function selectTreeLOD(plan, percent, previous = 0) {
@@ -613,12 +649,13 @@ export function createTreeLODChain(tree, atlas, options = {}) {
   const height = tree.bounds.max.y - tree.bounds.min.y
   const source = tree.visible
   group.plan = plan
+  const base = lodSource(tree, plan)
   for (const level of plan.levels) {
     const mesh = level.impostor
       ? createImpostor(atlas, { castShadow: options.castShadow, receiveShadow: options.receiveShadow })
       : level.factor === 1
         ? tree
-        : createMeshLOD(tree, level.factor)
+        : createMeshLOD(base, level.factor)
     mesh.visible = level.level === 0
     group.add(mesh)
   }

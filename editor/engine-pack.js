@@ -1,5 +1,5 @@
 import { strToU8, zlibSync } from 'fflate'
-import { createMeshLOD, createTreeColliders, planTreeLODs } from '../src/index.js'
+import { createMeshLOD, createTreeColliders, lodSource, planTreeLODs } from '../src/index.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { woodParts } from '../src/wood-parts.js'
 import { visibleGeometry } from './model-export.js'
@@ -72,6 +72,7 @@ export function enginePack(tree, options = {}, wind = {}) {
   const nanite = options.nanite === true
   const cutout = tree.recipe.leafOpacity != null && exportCutout()
   const plan = planTreeLODs(tree, nanite ? { profile: 'full', count: 1, system: 'none' } : options)
+  tree = lodSource(tree, plan)
   const chunks = [],
     materials = [],
     levels = []

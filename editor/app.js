@@ -95,6 +95,7 @@ import {
   bakeImpostorAsync,
   createImpostor,
   atlasInfo,
+  lodSource,
   planTreeLODs,
   createTreeLODChain,
   createTreeColliders,
@@ -375,9 +376,10 @@ function showMesh(level) {
   if (pair.active || pencil?.active || painter?.active) return
   if (!tree || path.active || barkView) return
   if (!level && fullBase()) return
-  level ??= planTreeLODs(tree, lod).levels[0]
+  const plan = planTreeLODs(tree, lod)
+  level ??= plan.levels[0]
   if (level.factor === 1) return
-  preview = createMeshLOD(tree, level.factor)
+  preview = createMeshLOD(lodSource(tree, plan), level.factor)
   preview.level = level.level
   tree.visible = false
   scene.add(preview)
@@ -1179,6 +1181,18 @@ function lodPanel(root) {
     [1, 2, 3, 4, 5, 6].map((v) => [v, String(v)]),
     (count) => resetPlan({ count }),
   )
+  choice(
+    box,
+    'Distant foliage',
+    lod.foliage,
+    [
+      ['leaves', 'Single leaves'],
+      ['clusters', 'Leaf clusters'],
+    ],
+    (foliage) => resetPlan({ foliage }),
+  )
+  box.lastChild.title =
+    'Leaf clusters show groups of leaves in their real size on cards. Single leaves get larger as their number falls.'
   choice(box, 'Final impostor', lod.system, systemNames, (system) => resetPlan({ system }))
   const enabled = lod.system !== 'none'
   $('bill').disabled = $('atlas').disabled = !enabled
@@ -2749,9 +2763,11 @@ for (const action of [
         notify('Import with the TreeGen plugin in Unreal to build the Nanite asset.')
       } else if (modelFormats.includes(action)) {
         const collision = createTreeColliders(tree, lod.collision)
-        const base = planTreeLODs(tree, lod).levels[0]
-        const lodModel = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
-        const model = dress(lodModel)
+        const plan = planTreeLODs(tree, { ...lod, count: 1, system: 'none', thresholds: undefined, details: lod.details?.slice(0, 1) })
+        const base = plan.levels[0]
+        const source = base.clusters ? lodSource(dress(tree), plan) : tree
+        const lodModel = base.factor === 1 ? tree : createMeshLOD(source, base.factor)
+        const model = base.clusters ? lodModel : dress(lodModel)
         try {
           if (action === 'obj') download(await obj(model, collision), name + '-obj.zip')
           else if (action === 'objFile') download(objMesh(model), name + '.obj')
@@ -2790,7 +2806,7 @@ for (const action of [
         if (!a) return
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
       } else if (action === 'maps')
-        download(await textures(dress(tree), textureOptions()), name + '-maps.zip')
+        download(await textures(lodSource(dress(tree), planTreeLODs(tree, lod)), textureOptions()), name + '-maps.zip')
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
