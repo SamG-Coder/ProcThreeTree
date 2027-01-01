@@ -1,6 +1,6 @@
 # Rocks, stones and pebbles
 
-[Open the collection](https://samg-coder.github.io/ProcThreeTree/?collection=rocks) · [Compare all 25](https://samg-coder.github.io/ProcThreeTree/?collection=rocks&library=details&sort=height-desc) · [100 minerals and ores](minerals.md) · [Try a mixed riverbank](https://samg-coder.github.io/ProcThreeTree/?collection=riverbank&view=forest&count=80&seed=734)
+[Open the collection](https://samg-coder.github.io/ProcThreeTree/?collection=rocks) · [Compare all 25](https://samg-coder.github.io/ProcThreeTree/?collection=rocks&library=details&sort=height-desc) · [13 big rock formations](landforms.md) · [100 minerals and ores](minerals.md) · [Try a mixed riverbank](https://samg-coder.github.io/ProcThreeTree/?collection=riverbank&view=forest&count=80&seed=734)
 
 ![Four columns of rock presets rendered in Three.js, listed below in row order](../images/rocks.webp)
 

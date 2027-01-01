@@ -166,7 +166,11 @@ export function floor(scene, sun, renderer) {
       : p.height * (rock ? Math.max(1, p.width, p.depth) : 1)
     sun.shadow.normalBias = h * (rock ? 0.001 : 0.00155)
     if (size) contact.scale.set(size.x * 1.28, size.z * 1.28, 1)
-    else contact.scale.setScalar(h * (rock ? 1.6 : 0.75))
+    // Nothing touches the ground in the middle of an arch or an alcove.
+    else if (p.formation) {
+      const open = ['arch', 'alcove'].includes(p.formation)
+      contact.scale.set(open ? 1e-4 : p.height * p.width * 1.5, open ? 1e-4 : p.height * p.depth * 1.5, 1)
+    } else contact.scale.setScalar(h * (rock ? 1.6 : 0.75))
     grid.material.uniforms.fade.value = h * 1.35
     sun.position.setFromSphericalCoords(
       h * 2,

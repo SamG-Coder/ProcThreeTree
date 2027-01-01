@@ -1,6 +1,6 @@
 # Skeletal meshes, wind and contact
 
-[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.33.1) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/threejs-tree-gen-2.33.1.tgz) · [Editor guide](workspace.md)
+[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.34.0) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/threejs-tree-gen-2.34.0.tgz) · [Editor guide](workspace.md)
 
 ![A 64-bone oak with the skeleton visible in the export preview](../images/rig.webp)
 
@@ -13,6 +13,28 @@
 5. Download a binary **GLB**, a self-contained **glTF** or an **FBX**. Leave **Include wind loop** checked to add a standard quaternion animation named `Wind`. Clear it to export just the rigged model in its bind pose.
 
 Each file contains **one model** with embedded materials, joint hierarchy, inverse bind matrices and up to four normalised weights per vertex. An importer can play the wind clip or drive the bones directly. The instance layout, contact indicator and live pushes belong to the preview. Your game supplies contact events and instancing at runtime. The usual **3D model**, **Roblox Studio** and **LOD bundle** exports remain static.
+
+### Growth animation
+
+![An oak, a palm and a birch at six moments of the growth clip](../images/growth-clip.webp)
+
+1. Open **Growth animation** in the dialog and tick **Include growth clip**. The preview plays it.
+2. Drag **Preview** to a moment of the clip. The last frame is the finished tree.
+3. Set the duration and the other values, then download. The file holds the clips `Growth` and `Wind`.
+
+| Setting | Effect |
+| --- | --- |
+| Hold at end | Share of the clip that shows the finished tree |
+| Start size, End size | Size of the first and last frame compared with the finished tree |
+| Branch time | How long a branch takes to reach full size. Low values let growth run up the tree as a wave. |
+| Trunk first | Delay of the branches behind the trunk |
+| Random delay | Differences between branches. The seed of the tree decides them. |
+| Shrink back at the end | The clip ends at its first frame, so it can loop |
+| Fade in the wind | The sway increases with the tree. The last frame matches the first frame of `Wind`, so you can switch clips without a jump. |
+
+The bind pose is the finished tree. The clip scales the bones, so the number of branches and leaves stays the same. Leaves grow with the branch that carries them. Use a larger bone budget for more branches that move on their own. For the real branches of each year, use [Shape → Tree growth](growth.md).
+
+**Include current effects in textures** appears when an effect is active, and works for skeletal meshes too.
 
 ### How the weights work
 
@@ -69,6 +91,7 @@ const source = createTree({ species: 'Apple Tree', detail: 'closeup', seed: 334 
 const rig = createTreeRig(source, { maxBones: 64, profile: 'game' })
 scene.add(rig)
 const mixer = new AnimationMixer(rig)
+// createGrowthClip(rig, { duration: 10, wind: { strength: 0.6, speed: 1, direction: 45 } }) makes the growth clip.
 mixer.clipAction(createWindClip(rig, { strength: 0.6, speed: 1, direction: 45 })).play()
 // Call mixer.update(deltaSeconds) in your render loop.
 ```

@@ -1,6 +1,6 @@
 # Downloads
 
-Current release: [v2.33.1](https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.33.1), with notes and checksums.
+Current release: [v2.34.0](https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.34.0), with notes and checksums.
 
 | Download | Contents |
 | --- | --- |
@@ -13,7 +13,7 @@ Current release: [v2.33.1](https://github.com/SamG-Coder/ProcThreeTree/releases/
 | [Blender add-on](https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-Blender.zip) | Python add-on, the local bridge with offline Studio, and the compatible BlenderCLI generator. |
 | [GIANTS converter](https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-Giants.zip) | Python converter and Blender add-on for Farming Simulator 25 `.i3d` files. |
 | [2D sprite projects](https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-2D-projects.zip) | GameMaker, GDevelop and Construct 3 projects, plus an RPG Maker MZ map and PNG. |
-| [Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/threejs-tree-gen-2.33.1.tgz) | Install it with Three.js r187 in your own project. |
+| [Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/threejs-tree-gen-2.34.0.tgz) | Install it with Three.js r187 in your own project. |
 | [Offline docs](https://github.com/SamG-Coder/ProcThreeTree/releases/latest/download/TreeGen-Guide.zip) | These pages with search. |
 
 Use the complete kit for live editing. The individual plugins are enough to import files.

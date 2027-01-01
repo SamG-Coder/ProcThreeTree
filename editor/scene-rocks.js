@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { createMeshLOD, createRock, rockCatalog } from '../src/index.js'
+import { createMeshLOD, createRock, isLandform, rockCatalog } from '../src/index.js'
+import { landformCatalog } from '../src/catalog.js'
 import { glb } from './export.js'
 import { plantStroke, terrainSample } from './scene-terrain.js'
 import { containsGround } from './scene-chunks.js'
@@ -56,8 +57,10 @@ export function rockPlacements({ terrain, entities }, point, size, settings) {
 }
 
 function specimen({ species, variant, seed }) {
-  const source = createRock({ species, variant, seed, resolution: 256 })
-  const model = createMeshLOD(source, 0.12)
+  // A formation fills much of the view, so it keeps more of its ledges.
+  const large = isLandform(species)
+  const source = createRock({ species, variant, seed, resolution: large ? 512 : 256 })
+  const model = createMeshLOD(source, large ? 0.4 : 0.12)
   const { geometry, material } = model.children[0]
   // Reduction can drop an extremum. Put the GLB origin at its actual bottom centre.
   geometry.computeBoundingBox()
@@ -101,7 +104,7 @@ export function install(ctx) {
   field(
     'species',
     'Rock',
-    rockCatalog.map((item) => item.name),
+    [...rockCatalog, ...landformCatalog].map((item) => item.name),
   )
   field('variant', 'Finish', rockCatalog[0].variants)
   field('seed', 'Seed', 42, 0, 999999, 1)

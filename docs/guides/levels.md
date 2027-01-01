@@ -4,7 +4,7 @@
 
 For 2D games, open **Export → Textures & images → Sprite & sheet**. Choose a single image, wind animation or directional views. Set the frame resolution, resize filter, style and target engine. [Preview and import the exported sheet](sprites.md).
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.33.1). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skeletal-wind.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.34.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skeletal-wind.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](../engines/formats.md#roblox-studio).
 
@@ -20,6 +20,18 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 4. **Detail** is the share of the full model's triangles. Enter 50 for LOD 1 to halve them, or 5 for a very light LOD 2. Values must fall from level to level. Clear a field to return it to automatic detail. Every export with mesh levels uses these values, including the engine plugins. **Auto balance** resets both columns. The simplest plants cannot get below a certain count, and Studio tells you when it had to use the closest mesh.
 5. Enable **Follow camera** and zoom out. **Switch buffer** adds hysteresis to avoid repeated swaps near a boundary. With a 20% switch and an 8% buffer, the higher level returns at 21.6%. Switching is discrete.
 6. Choose **Bundle format** and **Export LOD bundle**. The ZIP contains [one GLB with shared textures](../engines/shared-lods.md) or one file per mesh, `lod.json` with screen thresholds, bounds and triangle counts, `recipe.json` with the editor settings, and the selected atlas if enabled. Import the recipe to edit again. Use the [runtime example](../reference/threejs.md#screen-size-lods) to switch levels in Three.js.
+
+### Leaf clusters
+
+By default a lower level keeps some of the leaves and enlarges them. Set **LODs → Distant foliage** to **Leaf clusters** to keep the leaf size. Each card then shows a group of leaves, drawn from the same tree.
+
+![The same levels of an oak and a birch with full detail, single leaves and leaf clusters](../images/leaf-clusters.webp)
+
+- The number of triangles stays the same. Lower **Detail** further if the clusters still look dense at the switch distance.
+- The leaf texture becomes twice as wide. Its right half holds four pictures of groups with about 3, 7, 15 and 34 leaves.
+- The preview, LOD bundles, engine plugins, GLB, FBX, OBJ and skeletal meshes use them. The tree keeps its two materials, so the plugins need no update.
+- Levels that still have enough leaves keep them. Flowers between leaves stay single flowers.
+- Conifers, palms, branch cards and trees with narrow leaves, such as willows, keep their own method.
 
 ### Export a single asset
 

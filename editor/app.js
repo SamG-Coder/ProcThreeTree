@@ -22,6 +22,7 @@ import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
+import { isLandform, landformShapes, landformStones, landformStructures, stoneLook } from '../src/rocks/landforms/catalog.js'
 import { isMineral, mineralLooks } from '../src/rocks/minerals/catalog.js'
 import { comparison } from './compare.js'
 import './compare.css'
@@ -95,6 +96,7 @@ import {
   bakeImpostorAsync,
   createImpostor,
   atlasInfo,
+  lodSource,
   planTreeLODs,
   createTreeLODChain,
   createTreeColliders,
@@ -375,9 +377,10 @@ function showMesh(level) {
   if (pair.active || pencil?.active || painter?.active) return
   if (!tree || path.active || barkView) return
   if (!level && fullBase()) return
-  level ??= planTreeLODs(tree, lod).levels[0]
+  const plan = planTreeLODs(tree, lod)
+  level ??= plan.levels[0]
   if (level.factor === 1) return
-  preview = createMeshLOD(tree, level.factor)
+  preview = createMeshLOD(lodSource(tree, plan), level.factor)
   preview.level = level.level
   tree.visible = false
   scene.add(preview)
@@ -722,7 +725,7 @@ let chosenSpan
 function modelSpan() {
   if (pair.active) return pairSpan
   return (
-    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) && !isMineral(tree.recipe.species) ? 4 : 0)
+    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) && !isLandform(tree.recipe.species) && !isMineral(tree.recipe.species) ? 4 : 0)
   )
 }
 function overview(aspect, span = modelSpan()) {
@@ -1179,6 +1182,18 @@ function lodPanel(root) {
     [1, 2, 3, 4, 5, 6].map((v) => [v, String(v)]),
     (count) => resetPlan({ count }),
   )
+  choice(
+    box,
+    'Distant foliage',
+    lod.foliage,
+    [
+      ['leaves', 'Single leaves'],
+      ['clusters', 'Leaf clusters'],
+    ],
+    (foliage) => resetPlan({ foliage }),
+  )
+  box.lastChild.title =
+    'Leaf clusters show groups of leaves in their real size on cards. Single leaves get larger as their number falls.'
   choice(box, 'Final impostor', lod.system, systemNames, (system) => resetPlan({ system }))
   const enabled = lod.system !== 'none'
   $('bill').disabled = $('atlas').disabled = !enabled
@@ -1825,6 +1840,30 @@ function renderInspector() {
       return
     }
     if (kind === 'rock') {
+      if (isLandform(recipe.species)) {
+        const set = (key) => (value) => {
+          record()
+          recipe[key] = value
+          // Another stone brings its own colours.
+          if (key === 'stone') Object.assign(recipe, stoneLook(value))
+          rebuild(true)
+          inspector()
+        }
+        const names = {
+          arch: 'Arch', spire: 'Spire', hoodoo: 'Hoodoo', butte: 'Butte', table: 'Table rock', leaning: 'Leaning boulder',
+          cliff: 'Cliff wall', alcove: 'Alcove', stack: 'Sea stack', fins: 'Fins', outcrop: 'Stepped outcrop', crag: 'Hanging crag',
+          beds: 'Sandstone beds', slate: 'Slate plates', columns: 'Basalt columns', blocks: 'Granite blocks', karst: 'Limestone karst',
+        }
+        const shape = section(root, 'Formation', 'Mountain')
+        choice(shape, 'Base shape', recipe.formation, landformShapes.map((v) => [v, names[v]]), set('formation'))
+        choice(shape, 'Rock type', recipe.structure, landformStructures.map((v) => [v, names[v]]), set('structure'))
+        choice(shape, 'Stone', recipe.stone, landformStones.map((v) => [v, titleCase(v)]), set('stone'))
+        if (recipe.formation === 'arch') field(shape, 'Opening', 'opening')
+        field(shape, 'Taper', 'taper')
+        field(shape, 'Block size', 'blockSize', 0.01, '×')
+        field(shape, 'Ledges', 'ledges')
+        field(shape, 'Rubble', 'rubble')
+      }
       const stone = section(root, 'Dimensions', 'Boxes')
       field(stone, 'Height', 'height', 0.001, 'm')
       field(stone, 'Width / height', 'width')
@@ -2686,7 +2725,12 @@ $('rig').onclick = async () => {
   closeExportMenu()
   if (!(await ready()) || document.body.inert || woods.active) return
   if (isRigid(tree.recipe)) return notify('Choose a tree or flexible plant for a skeleton')
-  exportRig(tree, lod, filename())
+  exportRig(
+    tree,
+    lod,
+    filename(),
+    effects.names.length ? () => bakeEffects(renderer, tree, effects.snapshot()) : null,
+  )
 }
 const exportRoblox = robloxPanel(notify)
 const openSprites = spritePanel(renderer, scene, notify)
@@ -2749,9 +2793,11 @@ for (const action of [
         notify('Import with the TreeGen plugin in Unreal to build the Nanite asset.')
       } else if (modelFormats.includes(action)) {
         const collision = createTreeColliders(tree, lod.collision)
-        const base = planTreeLODs(tree, lod).levels[0]
-        const lodModel = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
-        const model = dress(lodModel)
+        const plan = planTreeLODs(tree, { ...lod, count: 1, system: 'none', thresholds: undefined, details: lod.details?.slice(0, 1) })
+        const base = plan.levels[0]
+        const source = base.clusters ? lodSource(dress(tree), plan) : tree
+        const lodModel = base.factor === 1 ? tree : createMeshLOD(source, base.factor)
+        const model = base.clusters ? lodModel : dress(lodModel)
         try {
           if (action === 'obj') download(await obj(model, collision), name + '-obj.zip')
           else if (action === 'objFile') download(objMesh(model), name + '.obj')
@@ -2790,7 +2836,7 @@ for (const action of [
         if (!a) return
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
       } else if (action === 'maps')
-        download(await textures(dress(tree), textureOptions()), name + '-maps.zip')
+        download(await textures(lodSource(dress(tree), planTreeLODs(tree, lod)), textureOptions()), name + '-maps.zip')
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()

@@ -15,6 +15,7 @@ export const defaults = Object.freeze({
   system: 'depth',
   hysteresis: 8,
   format: 'glb',
+  foliage: 'leaves',
   ...impostorDefaults,
   collision: 'trunk',
 })

@@ -20,7 +20,7 @@ import { finish } from './plants/finishes.js'
 import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
 import { countryNature } from './plants/countries/index.js'
-import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
+import { isRock, rockRules, rockLimit } from './rocks/catalog.js'
 import { epiphyteSettings } from './epiphyte-settings.js'
 import { barkColours } from './bark-colours.js'
 import { cordSettings } from './cords.js'
@@ -2377,7 +2377,7 @@ export function presetHeight(species) {
 }
 export function plantLimits(species, key) {
   if (isNature(species)) return natureLimits[key]
-  if (isRock(species)) return rockLimits[key]
+  if (isRock(species)) return rockLimit(species, key)
   if (plantKind[species]) {
     if (key === 'height') return plantKind[species] === 'shrub' ? [0.15, 6] : [0.08, 3]
     if (key === 'spread' && ['fern', 'crop'].includes(plantKind[species])) return [0.08, 2.4]

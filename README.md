@@ -7,7 +7,7 @@
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/index.html"><strong>Docs</strong></a> &nbsp;·&nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/tutorials/first-tree.html">First tutorial</a> &nbsp;·&nbsp;
     <a href="docs/reference/downloads.md">Downloads</a> &nbsp;·&nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.33.1">v2.33.1</a>
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.34.0">v2.34.0</a>
   </p>
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
@@ -20,7 +20,7 @@ Every tree comes from a recipe, so you can change its height, age, branches, bar
 
 | | |
 | --- | --- |
-| **[Pick from 2,277 models](docs/library/overview.md)** | 958 trees plus shrubs, flowers, crops, ferns, fungi, rocks, [minerals](docs/library/minerals.md) and [fruit and vegetables](docs/library/produce.md), including [Michigan native plants](docs/library/michigan.md). |
+| **[Pick from 2,290 models](docs/library/overview.md)** | 958 trees plus shrubs, flowers, crops, ferns, fungi, rocks, [minerals](docs/library/minerals.md) and [fruit and vegetables](docs/library/produce.md), including [Michigan native plants](docs/library/michigan.md). |
 | **[Shape and draw trees](docs/tutorials/draw-a-tree.md)** | Draw branches, grow a tree over time, or [describe it in English](docs/tutorials/describe-a-tree.md). |
 | **[Tree tutorials](docs/trees/overview.md)** | Draw ten real trees from a front and a side picture. |
 | **[Paint bark and leaves](docs/guides/materials.md)** | Project strokes onto a tree or edit shared textures in 2D with automatic material maps. |
@@ -67,7 +67,7 @@ Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangla
 ## Three.js
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/threejs-tree-gen-2.33.1.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.34.0/threejs-tree-gen-2.34.0.tgz
 ```
 
 ```js

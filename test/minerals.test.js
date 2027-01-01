@@ -30,10 +30,10 @@ test('minerals have their own sub-categories beside the rocks', () => {
   )
   assert.deepEqual(groups.flat(), Object.keys(collections.minerals))
   assert.equal(groups.flat().length, 100)
-  // Rock queries and collections keep their earlier results.
+  // Rock queries keep their earlier results. Large formations join the rock collection.
   assert.equal(findRocks({}).length, 25)
-  assert.equal(Object.keys(collections.rocks).length, 25)
-  assert.equal(findAssets({ kind: 'rock' }).length, 125)
+  assert.equal(Object.keys(collections.rocks).length, 38)
+  assert.equal(findAssets({ kind: 'rock' }).length, 138)
   assert.equal(findMinerals({ tags: ['geode'] }).length, 12)
   assert.equal(assetCatalog[mineralCatalog.at(-1).id].name, mineralCatalog.at(-1).name)
 })

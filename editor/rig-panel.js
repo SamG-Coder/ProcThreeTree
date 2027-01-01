@@ -1,4 +1,4 @@
-import { createTreeRig, createWindClip, createTreeColliders } from '../src/index.js'
+import { createGrowthClip, createTreeRig, createWindClip, createTreeColliders } from '../src/index.js'
 import { glb, rigFBX, download } from './export.js'
 import { bakeColours } from './colour-bake.js'
 import { svg } from './icons.js'
@@ -17,6 +17,8 @@ export function rigPanel(notify) {
     file,
     view,
     collision,
+    effects,
+    foliage,
     saving = false
   const motion = { showBones: true, paused: matchMedia('(prefers-reduced-motion: reduce)').matches }
   function fail(error) {
@@ -37,6 +39,22 @@ export function rigPanel(notify) {
       (draws === 1 ? '' : 's')
     view?.show(rig, count)
   }
+  const build = (model) =>
+    createTreeRig(model, { profile: el('Detail').value, maxBones: +el('Budget').value, foliage })
+  const share = (id) => +el(id).value / 100
+  const growth = () => ({
+    duration: +el('GrowthDuration').value,
+    fps: +el('GrowthFps').value,
+    hold: share('GrowthHold'),
+    start: share('GrowthStart'),
+    end: share('GrowthEnd'),
+    branchTime: share('GrowthBranch'),
+    trunkFirst: share('GrowthTrunk'),
+    variation: share('GrowthVariation'),
+    easing: el('GrowthEasing').value,
+    back: el('GrowthBack').checked,
+    seed: tree?.recipe.seed ?? 1,
+  })
   function rebuild() {
     el('Error').hidden = true
     save.disabled = true
@@ -44,7 +62,7 @@ export function rigPanel(notify) {
     rig = null
     el('Stats').textContent = ''
     try {
-      rig = createTreeRig(tree, { profile: el('Detail').value, maxBones: +el('Budget').value })
+      rig = build(tree)
       save.disabled = false
       preview()
     } catch (error) {
@@ -57,10 +75,17 @@ export function rigPanel(notify) {
     motion.speed = +el('Speed').value
     motion.direction = +el('Direction').value
     motion.radius = +el('Radius').value / 100
+    const growing = el('Growth').checked
+    motion.growth = growing ? growth() : null
+    motion.growthAt = +el('GrowthAt').value / 100
+    for (const input of el('GrowthPanel').querySelectorAll('input, select'))
+      if (input !== el('Growth')) input.disabled = !growing
+    el('GrowthTime').textContent = growing ? motion.growth.duration + ' s' : ''
     for (const input of dialog.querySelectorAll('input[type=range]')) {
       input.style.setProperty('--pct', (100 * (input.value - input.min)) / (input.max - input.min) + '%')
       input.nextElementSibling.value =
-        input.value + (input === el('Speed') ? '×' : input === el('Direction') ? '°' : '%')
+        (input.step === 'any' ? Math.round(input.value) : input.value) +
+        (input.dataset.unit ?? (input === el('Speed') ? '×' : input === el('Direction') ? '°' : '%'))
     }
     el('Duration').textContent = el('Clip').checked ? +(6 / motion.speed).toFixed(2) + ' s' : 'Bind pose'
     el('Bones').setAttribute('aria-pressed', motion.showBones)
@@ -72,7 +97,21 @@ export function rigPanel(notify) {
   el('Budget').onchange = el('Detail').onchange = rebuild
   el('Count').onchange = preview
   for (const input of dialog.querySelectorAll('input')) input.oninput = settings
-  el('Format').onchange = settings
+  el('Format').onchange = el('GrowthEasing').onchange = el('GrowthFps').onchange = settings
+  el('Growth').oninput = () => {
+    if (el('Growth').checked) el('GrowthAt').value = motion.paused ? 50 : 0
+    settings()
+  }
+  // Dragging the slider stops the clip at that moment.
+  el('GrowthAt').oninput = () => {
+    motion.paused = true
+    settings()
+  }
+  motion.onGrowth = (time) => {
+    el('GrowthAt').value = 100 * time
+    el('GrowthAt').style.setProperty('--pct', 100 * time + '%')
+    el('GrowthAt').nextElementSibling.value = Math.round(100 * time) + '%'
+  }
   el('Bones').onclick = () => {
     motion.showBones = !motion.showBones
     settings()
@@ -96,14 +135,24 @@ export function rigPanel(notify) {
     if (!rig || saving) return
     dialog.inert = saving = true
     label.textContent = 'Preparing…'
+    let baked, painted
     try {
       const format = el('Format').value
       const clips = el('Clip').checked ? [createWindClip(rig, motion)] : []
+      if (el('Growth').checked)
+        clips.push(
+          createGrowthClip(rig, { ...growth(), ...(el('GrowthWind').checked && { wind: motion }) }),
+        )
+      if (effects && el('Effects').checked) {
+        baked = effects()
+        painted = build(baked.dress(tree))
+      }
+      const model = painted ?? rig
       const data =
         format === 'fbx'
-          ? rigFBX(rig, clips)
+          ? rigFBX(model, clips)
           : await glb(
-              colourTextures() ? bakeColours(rig) : rig,
+              colourTextures() ? bakeColours(model) : model,
               format === 'glb',
               createTreeColliders(tree, collision),
               clips,
@@ -114,15 +163,20 @@ export function rigPanel(notify) {
     } catch (error) {
       fail(error)
     } finally {
+      painted?.dispose()
+      baked?.dispose()
       dialog.inert = saving = false
       settings()
     }
   }
-  return (model, lod, filename) => {
+  return (model, lod, filename, bake) => {
     if (dialog.open) return
     tree = model
     file = filename
     collision = lod.collision
+    foliage = lod.foliage
+    effects = bake
+    el('EffectsRow').hidden = !bake
     el('Name').textContent = tree.name
     el('Detail').options[0].textContent = tree.recipe.detail === 'closeup' ? 'Close-up' : 'Balanced'
     el('Detail').value = lod.profile

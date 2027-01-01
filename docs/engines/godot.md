@@ -8,6 +8,19 @@ Tested with Godot 4.8 in Forward+. [Watch the recording (0:40)](https://youtu.be
 
 ![Mobile oak in Godot Forward+](../images/screens/godot.webp)
 
+## Use an impostor far away
+
+An impostor shows the whole tree on one card of two triangles.
+
+1. In Studio, choose a method under **LODs → Final impostor** and click **Export → Impostor atlas**. Keep the ZIP.
+2. In Godot, choose **Project → Tools → Create TreeGen impostor from atlas** and select the ZIP. The add-on saves a scene with the card and its textures.
+3. Instantiate the scene where you need a distant tree. It receives light and casts shadows.
+4. To switch from a tree to its impostor, place both at the same spot. Assign the impostor to **Impostor** on the tree root and set **Impostor Below**. 0.06 means 6% of the view height.
+
+![A mesh and three impostors of an oak in Godot from the side, at an angle and from above](../images/godot-impostors.webp)
+
+**Depth blend**, **Full sphere** and **Latitude rows** work from above. A ring or a billboard only suits cameras at its own height. [Compare the methods](../guides/impostors.md)
+
 ## Check your import
 
 The foliage responds to the area. Without the assignment the tree uses the wind settings from Studio.

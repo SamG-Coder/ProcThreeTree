@@ -47,8 +47,16 @@ const stoneFields = {
   geometry: 'species seed variant detail height width depth roundness fractures layers pores crystalSize crystalCount'.split(' '),
   bark: (
     'species seed variant resolution matrix mineral roundness fractures layers pores ' +
-    'relief roughness grain lichen accent metal crystalSize crystalCount'
+    'relief roughness grain lichen accent metal crystalSize crystalCount stone'
   ).split(' '),
+}
+// Large formations carry their colours in the vertices as well.
+const landformFields = {
+  geometry: [
+    ...stoneFields.geometry,
+    ...'formation structure stone blockSize ledges taper rubble opening matrix mineral lichen'.split(' '),
+  ],
+  bark: stoneFields.bark,
 }
 const natureFields = {
   geometry: 'species detail seed variant spread lean height variation leaf tips'.split(' '),
@@ -102,7 +110,7 @@ export function partKey(part, recipe) {
 function sourceKey(part, recipe) {
   if (recipe.asset === 'rock') {
     if (part === 'leaf') return 'stone-empty'
-    return 'stone|' + stoneFields[part].map((k) => recipe[k]).join('|')
+    return 'stone|' + (recipe.formation ? landformFields : stoneFields)[part].map((k) => recipe[k]).join('|')
   }
   if (recipe.asset === 'nature') {
     if (part === 'bark') return 'cutout'

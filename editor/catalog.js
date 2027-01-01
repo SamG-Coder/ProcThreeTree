@@ -3,6 +3,7 @@ import { treeGroups } from '../src/plants/tree-records.js'
 import { natureGroups, newGroups } from '../src/nature/catalog.js'
 import { produceGroups } from '../src/nature/produce-catalog.js'
 import { formations } from '../src/rocks/catalog.js'
+import { landforms } from '../src/rocks/landforms/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
@@ -150,7 +151,8 @@ export const collections = {
   regions: collection(230, 280),
   ...Object.fromEntries(regions.map(([key], i) => [key, collection(230 + i * 5, 235 + i * 5)])),
   formations: byName(formations),
-  rocks: { ...collection(210, 230), ...byName(formations) },
+  landforms: byName(landforms),
+  rocks: { ...collection(210, 230), ...byName(formations), ...byName(landforms) },
   minerals: minerals(),
   quartz: minerals('Quartz'),
   geodes: minerals('Geode'),

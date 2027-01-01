@@ -81,6 +81,32 @@ window.addEventListener('load', async () => {
     for (const p of m.primitives)
       check(p.attributes.JOINTS_0 != null && p.attributes.WEIGHTS_0 != null, 'Missing skin')
   await open()
+  el('rigGrowthPanel').open = true
+  check(el('rigGrowthDuration').disabled && !el('rigGrowth').checked, 'Growth is off by default')
+  el('rigGrowth').click()
+  el('rigGrowthDuration').value = '4'
+  el('rigGrowthDuration').dispatchEvent(new Event('input'))
+  el('rigGrowthAt').value = '50'
+  el('rigGrowthAt').dispatchEvent(new Event('input'))
+  await frame()
+  check(
+    el('rigGrowthTime').textContent === '4 s' && el('rigGrowthAt').nextElementSibling.value === '50%',
+    'Growth settings',
+  )
+  check(dialog.scrollWidth <= dialog.clientWidth + 1 && el('rigEffectsRow').hidden, 'Growth layout')
+  const grown = await (await save('glb')).arrayBuffer()
+  const clips = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(grown, 20, new DataView(grown).getUint32(12, true))),
+  )
+  check(clips.animations.map((a) => a.name).join() === 'Wind,Growth', 'Expected both clips')
+  const scales = clips.animations[1].channels.filter((c) => c.target.path === 'scale').length
+  check(
+    scales === clips.skins[0].joints.length &&
+      clips.accessors[clips.animations[1].samplers[0].input].max[0] === 4,
+    'Growth clip',
+  )
+  await open()
+  el('rigGrowth').click()
   select('rigDetail', 'game')
   select('rigCount', '1')
   select('rigFormat', 'gltf')

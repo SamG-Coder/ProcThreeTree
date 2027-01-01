@@ -4,6 +4,10 @@ extends Node3D
 @export var thresholds: PackedFloat32Array
 @export var wind_area: Area3D
 @export var studio_wind: Vector2
+## A scene made with Create TreeGen impostor from atlas. It replaces the tree far away.
+@export var impostor: Node3D
+## Height of the tree on the screen, as a share of the view, below which the impostor shows.
+@export_range(0.005,0.5,0.005) var impostor_below := 0.06
 var current := 0
 var last_flow := Vector2(INF,INF)
 
@@ -21,6 +25,11 @@ func _process(_delta):
 			get_child(current).visible = false
 			current = index
 			get_child(current).visible = true
+		if is_instance_valid(impostor):
+			# Keep a little distance between both switches, so the tree does not flicker.
+			var far := fraction < impostor_below*(1.08 if impostor.visible else 1.)
+			impostor.visible = far
+			get_child(current).visible = not far
 	var flow := studio_wind
 	if is_instance_valid(wind_area):
 		var source := wind_area.get_node_or_null(wind_area.wind_source_path) as Node3D

@@ -28,7 +28,11 @@
 .rigPreview {
   display: flex;
   flex-direction: column;
-  min-height: clamp(450px, 58dvh, 600px);
+  /* Stays in view while the settings beside it scroll. */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: clamp(300px, calc(94dvh - 96px), 600px);
   padding: 14px;
   background: radial-gradient(ellipse at 50% 38%, var(--control), var(--well) 72%);
   border-radius: 12px;
@@ -131,6 +135,49 @@
 .rigOptions output {
   text-align: right;
 }
+#rigDialog #rigGrowthPanel {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  margin: 3px 0 0;
+  padding: 12px 0 0;
+}
+#rigDialog #rigGrowthPanel summary {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0;
+  margin: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#rigDialog #rigGrowthPanel summary svg {
+  margin: 0;
+  color: var(--accent);
+}
+#rigGrowthPanel label {
+  margin-top: 10px;
+}
+#rigGrowthPanel label:has(:disabled) {
+  opacity: 0.5;
+}
+#rigGrowthPanel input[type='checkbox'] {
+  accent-color: var(--accent);
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+#rigGrowthTime {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#rigEffectsRow[hidden] {
+  display: none;
+}
 .rigFile {
   flex: 1;
 }
@@ -162,6 +209,9 @@
     gap: 14px;
   }
   .rigPreview {
+    position: static;
+    align-self: stretch;
+    height: auto;
     min-height: clamp(235px, 38dvh, 345px);
     padding: 9px;
   }
